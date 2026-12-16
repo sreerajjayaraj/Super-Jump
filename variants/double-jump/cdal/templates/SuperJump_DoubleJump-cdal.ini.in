@@ -1,0 +1,38 @@
+; Super Jump Double Jump CDAL Preview 6 (1.5.98.9-cdal-preview6)
+; SuperJump_DoubleJump-cdal.ini belongs beside SuperJump_DoubleJump-cdal.asi.
+; Press Jump twice. The second press must be in the air.
+; Space is virtual key 32. X is XInput mask 16384.
+[SuperJump]
+TriggerMode=InputDoubleJump
+Enabled=1
+BoostY=40.0
+BoostFrames=5
+AnimCrouch=0
+
+; Startup timing in milliseconds. Restart after changing these values.
+InitDelayMs=3000
+ChainYieldMs=45000
+ChainProbeMs=100
+
+; Set to 1 for extra input diagnostics when reporting a problem.
+InputDiagnostics=0
+
+JumpKey=32
+ControllerJumpButton=16384
+DoubleJumpWindowMs=900
+DoubleJumpFireDelayMs=40
+DoubleJumpCooldownMs=900
+RequireGroundedFirstPress=1
+RequireAirborneSecondPress=1
+FirstPressAirborneGraceMs=120
+; Diagnostic threshold only. Ground contact decides whether you are airborne.
+AirborneDeltaYMin=0.001
+
+; Match any Axiom Force remaps. Defaults are Tab and L3. R3 excludes Focus Mode.
+AxiomGuardEnabled=1
+AxiomKey=9
+ControllerAxiomButton=64
+ControllerAxiomExcludeButtons=128
+AxiomActivationHoldMs=120
+AxiomLatchTimeoutMs=12000
+AxiomFirstJumpWindowMs=1500

@@ -1,5 +1,13 @@
 # Super Jump changelog
 
+## 2026-12-16 · Steam 2.07.01 CDAL previews
+
+- [Double Jump Preview 6](variants/double-jump/cdal/CHANGELOG.md) uses native ground contact at the second press and preserves eligible boost frames across busy callbacks.
+- [Keypress Preview 6](variants/keypress/cdal/CHANGELOG.md) waits for movement providers, checks stationary input and tracks keyboard and controller boost delivery.
+- [Third Palm Preview 3](variants/third-palm/cdal/CHANGELOG.md) recognizes successful Palm actions in the opening jump and compatible extended action charts. It retains separate native double-jump handling for Damiane and Oongka.
+
+The [CDAL projects](variants/cdal/) use the public database, separate ASI names and their own INIs. See the [test results](variants/cdal/VERIFICATION.md) for the scope of gameplay verification.
+
 ## 2026-12-16 • Steam 2.07.01 standalone
 
 - [Double Jump 1.5.98.4](variants/double-jump/CHANGELOG.md) tracks ground contact through ascent, apex and descent. The dedicated filenames are SuperJump_DoubleJump.asi and SuperJump_DoubleJump.ini.

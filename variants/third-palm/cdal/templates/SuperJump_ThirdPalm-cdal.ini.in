@@ -1,0 +1,9 @@
+; Super Jump Third Palm CDAL Preview 3 (2.07.01.07-cdal-preview3)
+; SuperJump_ThirdPalm-cdal.ini belongs beside SuperJump_ThirdPalm-cdal.asi.
+; Kliff uses the third successful downward Aerial Force Palm.
+; Damiane and Oongka use a native double jump.
+; Set BoostY from 0.1 to 120.0. The built-in default is 40.0.
+; Try 5.0 for the gentler setting used in the Kliff gameplay test.
+; Save and wait about one second. Changes apply to the next boost.
+[SuperJump]
+BoostY=40.0

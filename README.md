@@ -1,6 +1,22 @@
 # Super Jump for Crimson Desert
 
-Three standalone Windows x64 plugins for **Steam 2.07.01**. Use one at a time. Each builds without CDAL or BSX. The original concept is by dukusmaximus. Maintained by sreerajjay (SrJ).
+Super Jump has three triggers, each available as a standalone plugin or a CDAL preview for **Steam 2.07.01** on Windows x64. Enable only one Super Jump ASI at a time. Original concept by dukusmaximus. Maintained by sreerajjay (SrJ).
+
+## CDAL previews
+
+Install the official CDAL runtime and matching game data. Each preview has its own settings file and uses the public CDAL database.
+
+| Source | Version | Trigger |
+| --- | --- | --- |
+| [Double Jump](variants/double-jump/cdal/) | 1.5.98.9-cdal-preview6 | Start on the ground and press Jump again in the air. |
+| [Keypress](variants/keypress/cdal/) | 1.5.99.9-cdal-preview6 | Stand still and hold Shift+C, then tap Space, or hold LB+A for 1.5 seconds. |
+| [Third Palm](variants/third-palm/cdal/) | 2.07.01.07-cdal-preview3 | Kliff uses the third downward Aerial Force Palm. Damiane and Oongka use double jump. |
+
+[CDAL build guide and tests](variants/cdal/) | [Verified hashes and gameplay coverage](variants/cdal/VERIFICATION.md)
+
+## Standalone editions
+
+These three builds work without CDAL or BSX.
 
 | Source | Version | Default trigger |
 | --- | --- | --- |
@@ -10,7 +26,7 @@ Three standalone Windows x64 plugins for **Steam 2.07.01**. Use one at a time. E
 
 For the installable files, see [Super Jump (Updated) on Nexus Mods](https://www.nexusmods.com/crimsondesert/mods/3041). This repository provides source, build scripts and clean configuration examples. A compatible x64 ASI loader is required to play.
 
-## Build and verify
+## Build and verify the standalone editions
 
 Clone the complete repository into a short local path on Windows. The variants share pinned dependencies. See the [build guide and reference hashes](BUILD.md) and [changelog](CHANGELOG.md). The three builds have passed offline tests. In-game testing of these revisions is pending.
 

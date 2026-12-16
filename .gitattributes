@@ -5,3 +5,4 @@ CHANGELOG.md text eol=lf
 Verify-Builds.ps1 text eol=lf
 standalone-releases.json text eol=lf
 checksums.sha512 text eol=lf
+.gitattributes text eol=lf

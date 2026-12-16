@@ -1,5 +1,7 @@
 # Building the standalone variants
 
+For the three CDAL preview projects, use the [CDAL build and test guide](variants/cdal/README.md).
+
 Use Windows x64 with Visual Studio 2026, the Desktop development with C++ workload, MASM, Windows SDK, CMake 3.28 or later and Ninja. Double Jump and Keypress also use Node.js to verify the linked TLS directory. Python with pefile is optional for the separate Third Palm opening check.
 
 Clone the repository into a short path. Open an **x64 Native Tools Command Prompt** and run the commands below from the repository root. Run just the pair you need for Double Jump or Keypress. Third Palm runs its nine CTest cases as part of its build.

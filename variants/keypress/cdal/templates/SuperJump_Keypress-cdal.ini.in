@@ -1,0 +1,31 @@
+; Super Jump Keypress CDAL Preview 6 (1.5.99.9-cdal-preview6)
+; SuperJump_Keypress-cdal.ini belongs beside SuperJump_Keypress-cdal.asi.
+; Stand still. Hold Shift+C and tap Space, or hold LB+A for 1.5 seconds.
+; This edition always uses ChordHold.
+[SuperJump]
+Enabled=1
+BoostY=40.0
+BoostFrames=5
+AnimCrouch=0
+
+; Startup timing in milliseconds. Restart after changing these values.
+InitDelayMs=3000
+ChainYieldMs=45000
+ChainProbeMs=100
+
+; Set to 1 for extra input diagnostics when reporting a problem.
+InputDiagnostics=0
+
+; Keyboard virtual key codes for Shift, C and Space.
+HotkeyMod=16
+HotkeyMod2=67
+HotkeyKey=32
+
+; XInput masks for LB and A. Times are in milliseconds.
+ControllerModifier=256
+ControllerButton=4096
+ControllerHoldMs=1500
+ControllerInteractionLockoutMs=4000
+ControllerIdleMs=500
+RequireStationary=1
+StationaryThresh=0.04

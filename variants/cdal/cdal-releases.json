@@ -1,0 +1,36 @@
+{
+  "platform": "Steam Windows x64",
+  "game": "2.07.01",
+  "executable": "1.0.0.4014",
+  "game_sha256": "99663EEDD467A04B4C79DC1BD250003C9BE49E39043EBA853052EFDB0C4ADA8B",
+  "cdal": "0.9.1",
+  "registry_commit": "efac2df6dd21f67ff877a3165a1d122380525f94",
+  "source_snapshot_sha256": "B0A071533CA2935C69495B61EA44F07BFFD9A6A485BE68BD3872E983754B3C90",
+  "build_inputs_sha256": "8B41C18B09D63EC1C23192671ECB09845DC24B90AACA3D857DE468926C105600",
+  "artifacts": {
+    "SuperJump_DoubleJump-cdal": {
+      "version": "1.5.98.9-cdal-preview6",
+      "output": "DoubleJump/SuperJump_DoubleJump-cdal.asi",
+      "asi_sha256": "64AD2FDB56EF0D5078C924B6774566C5628BC5A2F575E18031F9CFDEAA48EF69",
+      "zip": "SuperJump-DoubleJump-CDAL-1.5.98.9-cdal-preview6-Game-2.07.01.zip",
+      "zip_sha256": "21A78F587818327F5DB593119945379F58407525DCCA98E3AFD64E71AB77CDA6",
+      "public_ids": 64
+    },
+    "SuperJump_Keypress-cdal": {
+      "version": "1.5.99.9-cdal-preview6",
+      "output": "Keypress/SuperJump_Keypress-cdal.asi",
+      "asi_sha256": "AC63546290AAFCD769CCAE242A789CFF40C4A303BCE6BD5B3FB40F7FE75B88A8",
+      "zip": "SuperJump-Keypress-CDAL-1.5.99.9-cdal-preview6-Game-2.07.01.zip",
+      "zip_sha256": "79765F8FA2AC1660E6EF338B06AB00825BEB8074D846694E4CF569E11656445D",
+      "public_ids": 64
+    },
+    "SuperJump_ThirdPalm-cdal": {
+      "version": "2.07.01.07-cdal-preview3",
+      "output": "ThirdPalm/SuperJump_ThirdPalm-cdal.asi",
+      "asi_sha256": "DAF94C0BF597A25DD8676BE84F8393CF82BBD00E837D901C7B2C48D52DAE63AE",
+      "zip": "SuperJump-ThirdPalm-CDAL-2.07.01.07-cdal-preview3-Game-2.07.01.zip",
+      "zip_sha256": "33054A50FEB76D929580215E79C67C3FEA0A02E34E35D1337675EDFB22294A39",
+      "public_ids": 75
+    }
+  }
+}
