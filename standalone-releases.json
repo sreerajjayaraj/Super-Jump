@@ -1,0 +1,30 @@
+{
+  "platform": "Steam Windows x64",
+  "game": "2.07.01",
+  "executable": "1.0.0.4014",
+  "game_sha256": "99663EEDD467A04B4C79DC1BD250003C9BE49E39043EBA853052EFDB0C4ADA8B",
+  "source_inputs_sha256": "E251AF53477548F20B2726B3652C387F7FE89F52572D8622CF1F5F970ED930C9",
+  "artifacts": {
+    "SuperJump_DoubleJump": {
+      "version": "1.5.98.4",
+      "output": "variants/double-jump/release/SuperJump_DoubleJump.asi",
+      "asi_sha256": "995AACC9D950299442FFA6DF52514443560E9D6B56CC02999FB1472AA7C5E751",
+      "zip": "SuperJump-DoubleJump-Standalone-1.5.98.4-Game-2.07.01.zip",
+      "zip_sha256": "8A959DE9D4D6B1D223663E8A767EF9FE1F88CD30DFC46E980CFB670B2F818D3B"
+    },
+    "SuperJump_Keypress": {
+      "version": "1.5.99.4",
+      "output": "variants/keypress/release/SuperJump_Keypress.asi",
+      "asi_sha256": "E435F9E9AC0DF266B2F7EC0ACBE71B0DEF71021886D27BA1CA38FBCD6EF74259",
+      "zip": "SuperJump-Keypress-Standalone-1.5.99.4-Game-2.07.01.zip",
+      "zip_sha256": "BF960FEACC3960765210F7793A1922E179686F885736F4CB4AEBC495DD741714"
+    },
+    "SuperJump_ThirdPalm": {
+      "version": "2.07.01.05rc1",
+      "output": "variants/third-palm/build/SuperJump_ThirdPalm.asi",
+      "asi_sha256": "31084C4870B1545B7A6E1D56CA2CCEB38DDC8A7F12FF283D6E33B792867F52DA",
+      "zip": "SuperJump-ThirdPalm-Standalone-2.07.01.05rc1-Game-2.07.01.zip",
+      "zip_sha256": "E287E1AABC9543078C5A65E037B98F54CDD0C572218C6D8D35474324201DA7CE"
+    }
+  }
+}

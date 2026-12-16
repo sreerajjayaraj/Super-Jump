@@ -1,7 +1,17 @@
-# Double-jump d43
+# Super Jump Double Jump 1.5.98.4
 
-This folder contains the variant's C++ and resource source, with shared native-hook and input code in the neighbouring shared folder. The configuration filename is `SuperJump.ini`.
+Standalone for Steam 2.07.01. Maintained by sreerajjay (SrJ). Original concept by dukusmaximus.
 
-Open the x64 Native Tools Command Prompt for Visual Studio 2026 with CMake, Ninja and Node.js on PATH. Run `Build.cmd` to build the ASI using the repository's bundled dependency source, and `Test.cmd` to run the authored test fixtures. Build output goes to `release/`. The tests do not need an installed game, DesertLink or a user's INI.
+Start on the ground. Press Space or Xbox X, release and press it again within 900 ms while airborne. The default InputDoubleJump mode checks native ground contact, including at the apex. Axiom use, landing before delivery, a character change or losing focus can cancel the sequence.
 
-[Toolchain and dependency details](../third-palm/BUILD.md)
+## Build
+
+Use the [full repository and Windows toolchain](../../BUILD.md). From this folder, Build.cmd builds the ASI. Run Test.cmd afterward to exercise the input, movement and delivery cases. The output is `release/SuperJump_DoubleJump.asi`.
+
+[Source](source/) · [Tests](tests/) · [Changes](CHANGELOG.md) · [Configuration example](SuperJump_DoubleJump.ini.example)
+
+## Configuration
+
+Use only one Super Jump variant. Keep `SuperJump_DoubleJump.ini` beside `SuperJump_DoubleJump.asi`. The example starts at BoostY=40.0. Save and wait one second before starting a new jump.
+
+The example uses five boost frames. Change BoostY for vertical strength. Input diagnostics and simulated crouch are off in the example.

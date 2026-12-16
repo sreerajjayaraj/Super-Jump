@@ -39,7 +39,7 @@ static GetAsyncKeyStateFn ResolveGetAsyncKeyState() {
 #ifdef SUPERJUMP_TESTING
     if (g_testKeyboardPoll) return g_testKeyboardPoll;
 #endif
-    static HMODULE user32 = LoadLibraryA("user32.dll");
+    static HMODULE user32 = GetModuleHandleW(L"user32.dll");
     static GetAsyncKeyStateFn fn = user32
         ? (GetAsyncKeyStateFn)GetProcAddress(user32, "GetAsyncKeyState")
         : nullptr;
@@ -65,11 +65,17 @@ static uint16_t XInputButtons(
     static std::array<bool, 3> resolved{};
 
     for (size_t providerIndex = 0; providerIndex < providers.size(); ++providerIndex) {
+#ifdef SUPERJUMP_TESTING
+        if (!g_testControllerPoll)
+#endif
         if (!resolved[providerIndex]) {
             resolved[providerIndex] = true;
-            const char* name = superjump::PreferredXInputProviderName(providerIndex);
-            HMODULE module = name ? GetModuleHandleA(name) : nullptr;
-            if (!module && name) module = LoadLibraryA(name);
+            HMODULE module{};
+            switch (providerIndex) {
+            case 0: module=LoadLibraryExW(L"xinput1_4.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32); break;
+            case 1: module=LoadLibraryExW(L"xinput1_3.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32); break;
+            case 2: module=LoadLibraryExW(L"xinput9_1_0.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32); break;
+            }
             modules[providerIndex] = module;
             providers[providerIndex] = module
                 ? reinterpret_cast<XInputGetStateFn>(

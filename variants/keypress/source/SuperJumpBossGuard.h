@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include "../../shared/CurrentGameplayLayout.h"
 
 namespace superjump::boss {
 enum class State { Unknown, Inactive, Active };
@@ -39,6 +40,7 @@ struct Profile {
     uintptr_t base=0,root_slot=0,info_slot=0,player_vtable=0;
     bool valid=false;
     uintptr_t actor_root_slot=0;
+    bool current_layout=false;
 };
 inline constexpr uint32_t kMaxBuckets=1U<<20;
 inline constexpr uint32_t kMaxSlots=1U<<20;
@@ -48,22 +50,33 @@ inline bool NativeActorType(uint8_t v) { return v==1 || v==3 || v==4 || v==5 || 
 // general player getter returns this typed base family, not only UserActor.
 // ChildOnly has the same zero-offset ClientActor/CommonActor bases and exact
 // acquisition/UID/188 methods as Normal; immutable RTTI and methods are pinned.
-inline bool KnownPrimary(const Profile& p,uintptr_t vtable) {
-    return vtable==p.player_vtable || vtable==p.base+0x5991108 ||
-        vtable==p.base+0x5991630 || vtable==p.base+0x5990BF0 || vtable==p.base+0x5BEB4B8;
+inline bool KnownGeneralActor(const Profile& p,uintptr_t vtable) {
+    if (p.current_layout)
+        return vtable==p.base+current_game::kClientNormalInGameActorVtable ||
+            vtable==p.base+current_game::kClientActorVtable ||
+            vtable==p.base+current_game::kClientChildOnlyInGameActorVtable;
+    return vtable==p.base+0x5991108 || vtable==p.base+0x5991630 || vtable==p.base+0x5990BF0;
 }
-// ActorInfo IDs now address a 24-byte native entry. A missing object or
-// changing table must leave the encounter unknown.
+inline bool KnownPrimary(const Profile& p,uintptr_t vtable) {
+    return vtable==p.player_vtable || KnownGeneralActor(p,vtable) ||
+        vtable==p.base+(p.current_layout?current_game::kCommonActorVtable:0x5BEB4B8);
+}
+// Use the resident CharacterInfo cache. Missing records leave the encounter unknown.
 struct InfoEntry {
     uintptr_t pool=0, entries=0, info=0;
     uint32_t count=0;
     bool operator==(const InfoEntry&) const = default;
 };
 inline bool ReadInfoEntry(const Reader& r,const Profile& p,uint16_t index,InfoEntry& out) {
-    return r.Get(p.info_slot,out.pool) && r.Get(out.pool+0x28,out.count) &&
+    using namespace current_game;
+    const uintptr_t countOffset=p.current_layout?kCharacterInfoCount:0x28;
+    const uintptr_t entriesOffset=p.current_layout?kCharacterInfoEntries:0x20;
+    const uintptr_t stride=p.current_layout?kCharacterInfoStride:24;
+    const uintptr_t pointerOffset=p.current_layout?kCharacterInfoPointer:8;
+    return r.Get(p.info_slot,out.pool) && out.pool>=0x10000 && r.Get(out.pool+countOffset,out.count) &&
            out.count<=65536 && index<out.count &&
-           r.Get(out.pool+0x20,out.entries) && out.entries>=0x10000 &&
-           r.Get(out.entries+static_cast<uintptr_t>(index)*24+8,out.info) &&
+           r.Get(out.pool+entriesOffset,out.entries) && out.entries>=0x10000 &&
+           r.Get(out.entries+static_cast<uintptr_t>(index)*stride+pointerOffset,out.info) &&
            out.info>=0x10000;
 }
 
@@ -83,7 +96,7 @@ inline bool ReadEngagement(const Reader& r,const Profile& p,uintptr_t vtable,
                            uintptr_t player,uintptr_t parts,uintptr_t combat,Engagement& e) {
     // 23ECE10 calls188(5). UserActor/CommonActor returnfalse; the three general
     // ClientActor families implement5AE580, which returns actor+C8!=0.
-    const bool general=vtable==p.base+0x5991108 || vtable==p.base+0x5991630 || vtable==p.base+0x5990BF0;
+    const bool general=KnownGeneralActor(p,vtable);
     if(general && !r.Get(player+0xC8,e.selector))return false;
     if(!e.selector) {
         if(!r.Get(combat+0x164,e.direct_flag))return false;
@@ -245,11 +258,11 @@ inline Result Sample(const Reader& r,const Profile& p) {
         InfoEntry info{};
         uint16_t info_index=0;uint8_t boss=0;
         if(!r.Get(actor+0x68,actor_parts) || !r.Get(actor_parts+0x20,actor_status) ||
-           !r.Get(actor_status+0x30,info_index) || !ReadInfoEntry(r,p,info_index,info) || !r.Get(info.info+0x26,boss))
+           !r.Get(actor_status+0x30,info_index) || !ReadInfoEntry(r,p,info_index,info) || !r.Get(info.info+(p.current_layout?current_game::kBossFlag:0x26),boss))
             return finish_lists(State::Unknown,Reason::Info);
         ++out.info_seen;
         if(!out.first_candidate_uid){out.first_candidate_uid=uid;out.first_info_index=info_index;out.first_boss_flag=boss;}
-        if(boss!=1) continue;
+        if(boss!=1 && !p.current_layout) continue;
         // Native CheckBossBattle applies eligibility only to the main actor.
         // A defeated boss retained in an engaged enemy list remains a boss
         // encounter until the native main/list/UID state clears it.
@@ -259,8 +272,9 @@ inline Result Sample(const Reader& r,const Profile& p) {
            !r.Get(actor+0x68,again)||again!=actor_parts || !r.Get(actor_parts+0x20,again)||again!=actor_status ||
            !r.Get(actor_status+0x30,again_index)||again_index!=info_index ||
            !ReadInfoEntry(r,p,again_index,again_info)||!(again_info==info) ||
-           !r.Get(info.info+0x26,again_boss)||again_boss!=1)
+           !r.Get(info.info+(p.current_layout?current_game::kBossFlag:0x26),again_boss)||again_boss!=boss)
             return finish_lists(State::Unknown,Reason::Changed);
+        if(boss!=1) continue;
         active=true;out.boss_uid=uid;
     }
     return finish_lists(active?State::Active:State::Inactive,active?Reason::Boss:Reason::NoBoss);

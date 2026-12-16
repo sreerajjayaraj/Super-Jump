@@ -21,7 +21,7 @@ inline bool ReadPlayableActor(const Reader& r,const Profile& p,uintptr_t actor) 
     return r.Get(actor,table) && KnownPrimary(p,table) &&
         r.Get(actor+0x68,parts) && r.Get(parts+0x20,status) &&
         r.Get(status+0x30,index) && ReadInfoEntry(r,p,index,info) &&
-        r.Get(info.info+8,key) && (key==1 || key==4 || key==6);
+        r.Get(info.info+(p.current_layout?current_game::kCharacterKey:8),key) && (key==1 || key==4 || key==6);
 }
 
 inline bool HasLocalControl(const Reader& r,uintptr_t actor,uintptr_t token) {
@@ -37,7 +37,7 @@ inline std::atomic<uintptr_t> g_activeActorHint{0};
 
 inline uintptr_t ReadActiveActor(const Reader& r,const Profile& p,uintptr_t context) {
     uintptr_t active=0,defaultActor=0;
-    if (p.actor_root_slot!=p.base+kClientActorRootRva) {
+    if (!p.current_layout && p.actor_root_slot!=p.base+kClientActorRootRva) {
         // Legacy synthetic/profile layouts without the Game 3663 roster.
         return r.Get(context+0x50,defaultActor)?defaultActor:0;
     }

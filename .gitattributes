@@ -1,0 +1,7 @@
+# Keep the hashed build instructions and release evidence stable on Windows.
+README.md text eol=lf
+BUILD.md text eol=lf
+CHANGELOG.md text eol=lf
+Verify-Builds.ps1 text eol=lf
+standalone-releases.json text eol=lf
+checksums.sha512 text eol=lf

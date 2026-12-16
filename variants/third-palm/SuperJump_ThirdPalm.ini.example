@@ -1,0 +1,7 @@
+; Super Jump Third Palm 2.07.01.05rc1 - Standalone
+; Keep this file beside SuperJump_ThirdPalm.asi.
+; BoostY sets vertical boost strength for all three characters.
+; Use 0.1 to 120.0. Default is 40.0. Allow one second after saving.
+
+[SuperJump]
+BoostY=40.0

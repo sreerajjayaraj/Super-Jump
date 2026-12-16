@@ -52,6 +52,37 @@ int main() {
     unsigned checks=0,failed=0;
     auto check=[&](bool ok,const char* name){++checks;if(!ok){++failed;std::printf("FAIL %s\n",name);}};
     auto test=[&](const char* name,State expected,auto mutate){Fixture f;mutate(f);check(f.SampleNow().state==expected,name);};
+    {
+        Fixture f;
+        f.p.current_layout=true;
+        f.p.player_vtable=f.p.base+superjump::current_game::kClientUserActorVtable;
+        f.m.Put(f.player,f.p.player_vtable);
+        f.m.Put(f.context+0x58,f.context);
+        f.m.Put(f.player+0x94,uint8_t{1});
+        f.m.Put(f.player+0xA0,f.context);
+        const auto records=f.m.Alloc(8*48);
+        f.m.Put(f.pool+0x18,records);
+        f.m.Put(f.pool+0x20,uint32_t{8});
+        uintptr_t regular=0, boss=0, hero=0;
+        Memory::Read(&f.m,f.infos+24+8,&hero,8);
+        Memory::Read(&f.m,f.infos+48+8,&regular,8);
+        Memory::Read(&f.m,f.infos+72+8,&boss,8);
+        f.m.Put(records+48+0x20,hero);
+        f.m.Put(records+96+0x20,regular);
+        f.m.Put(records+144+0x20,boss);
+        f.m.Put(hero,uint32_t{1});
+        f.m.Put(regular+0x22,uint8_t{0});
+        f.m.Put(boss+0x22,uint8_t{1});
+        check(f.SampleNow().state==State::Active,"3850 encounter recognizes cached boss discriminator");
+        f.m.Put(f.list,uint32_t{2});
+        check(f.SampleNow().state==State::Inactive,"3850 ordinary cached CharacterInfo remains eligible");
+        unsigned reads=0;
+        f.m.mutation=[&](uintptr_t at){if(at==regular+0x22 && ++reads==2) f.m.Put(at,uint8_t{1});};
+        check(f.SampleNow().state==State::Unknown,"3850 changing cached boss flag leaves encounter unknown");
+        f.m.mutation={};
+        f.m.Put(records+96+0x20,uintptr_t{0});
+        check(f.SampleNow().state==State::Unknown,"3850 unloaded opponent CharacterInfo leaves encounter unknown");
+    }
     {Fixture f;f.m.Put(f.player,f.p.base+0x5990BF0);f.m.Put(f.pc+0x164,uint8_t(0));constexpr uint32_t captured_uid=0xA0100001;uintptr_t node=0;Memory::Read(&f.m,f.slots,&node,8);f.m.Put(f.player+0x60,captured_uid);f.m.Put(node+4,captured_uid);f.m.Put(f.buckets+8,captured_uid);auto result=f.SampleNow();check(result.state==State::Inactive&&result.player_uid==captured_uid&&result.actual_vtable==f.p.base+0x5990BF0,"captured3460 ChildOnly A0100001 identity resolves and no encounter allows");}
     test("captured ChildOnly primary direct no encounter",State::Inactive,[](auto&f){f.m.Put(f.player,f.p.base+0x5990BF0);f.m.Put(f.pc+0x164,uint8_t(0));});
     test("ChildOnly primary direct boss",State::Active,[](auto&f){f.m.Put(f.player,f.p.base+0x5990BF0);});

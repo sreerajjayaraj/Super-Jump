@@ -34,8 +34,20 @@ int main(){
  Check(!traversal::Sample(f.Reader(),f.p,false).valid,"unvalidated exact native profile blocks");
  // Exact-game roster fixture. The older default actor stays present in the
  // context while a separate native owner and movement body are selected.
+ for (const bool currentLayout : {false,true}) {
  Fixture active;
- active.p.actor_root_slot=active.p.base+0x72451C0;
+ active.p.current_layout=currentLayout;
+ active.p.actor_root_slot=active.p.base+(currentLayout?current_game::kActorRoot:0x72451C0);
+ if (currentLayout) {
+     active.Put(active.actor,active.p.base+current_game::kClientNormalInGameActorVtable);
+     active.Put(active.component,active.p.base+current_game::kAxiomVtable);
+     active.Put<uint8_t>(active.ground+current_game::kGroundEnabled,1);
+     active.Put<int32_t>(active.ground+current_game::kGroundId,0);
+     active.Put<uint8_t>(active.ground+current_game::kGroundFallback,1);
+     active.Put<uint8_t>(active.contact+current_game::kContactGrounded,0);
+     active.Put<uint8_t>(active.component+current_game::kAxiomLane,7);
+     active.Put<uint8_t>(active.component+current_game::kAxiomLane+current_game::kAxiomLaneStride,7);
+ }
  active.p.info_slot=0x200000;
  active.Put(active.p.actor_root_slot,active.root);
  constexpr uintptr_t roster=0x210000, info=0x220000, rows=0x230000;
@@ -43,8 +55,8 @@ int main(){
  active.Put(active.context+0x150,uint32_t{3});
  active.Put(active.context+0x154,uint32_t{3});
  active.Put(active.p.info_slot,info);
- active.Put(info+0x20,rows);
- active.Put(info+0x28,uint32_t{6});
+ active.Put(info+(currentLayout?0x18:0x20),rows);
+ active.Put(info+(currentLayout?0x20:0x28),uint32_t{6});
  active.Put(active.registry+0x8c,uint32_t{3});
  active.Put(active.buckets,uint32_t{3});
  const std::array<uint32_t,3> uids{42,0xB0100002,0xB0100003};
@@ -56,8 +68,10 @@ int main(){
          if(address>=active.actor && address<=active.body && (address<active.registry || address>=active.controller))
              active.Put(address+shift,value);
      active.Put(roster+8*index,actor);
-     active.Put(rows+24*definitions[index]+8,rows+0x100+index*0x40);
-     active.Put(rows+0x108+index*0x40,uint32_t{1U+definitions[index]});
+     const uintptr_t character=rows+0x300+index*0x40;
+     const auto row=currentLayout?48*definitions[index]+0x20:24*definitions[index]+8;
+     active.Put(rows+row,character);
+     active.Put(character+(currentLayout?0:8),uint32_t{1U+definitions[index]});
      active.Put(active.buckets+8+8*index,uids[index]);
      active.Put(active.buckets+12+8*index,uint32_t(index));
      active.Put(active.slots+index*8,active.node+index*0x40);
@@ -91,7 +105,7 @@ int main(){
  for(size_t i:{0U,1U,2U,0U}) {
      select(i);
      const auto selected=active.Sample();
-     Check(selected.valid && selected.uid==uids[i] &&
+     Check(selected.valid && selected.grounded && selected.uid==uids[i] &&
            selected.frame_body==active.body+i*0x300000,
            "traversal follows the switched actor and its own frame body");
      const auto boss=superjump::boss::Sample(active.Reader(),active.p);
@@ -117,5 +131,20 @@ int main(){
        "Oongka remains bound between native actor updates");
  active.Put(active.node+2*0x40+4,uint32_t{0});
  Check(!active.Sample().valid,"retained actor requires the same canonical native registry entry");
+ if (currentLayout) {
+     active.Put(active.context+0x150,uint32_t{3});
+     select(0);
+     traversal::Epoch current{};
+     Check(traversal::Allows(current,active.Sample(),true),"current-profile grounded actor can arm with both idle Axiom lanes");
+     active.Put<uint8_t>(active.component+current_game::kAxiomLane,3);
+     Check(!traversal::Allows(current,active.Sample(),true),"current-profile changed active Axiom lane cancels eligibility");
+     active.Put<uint8_t>(active.component+current_game::kAxiomLane,7);
+     active.Put<uint8_t>(active.ground+current_game::kGroundEnabled,0);
+     Check(!traversal::Allows(current,active.Sample(),true),"current-profile Axiom clear while airborne cannot rearm");
+     active.Put<uint8_t>(active.ground+current_game::kGroundEnabled,1);
+     active.Put(rows+0x20,uintptr_t{0});
+     Check(!active.Sample().valid,"current-profile unpopulated CharacterInfo cache cannot authorize a boost");
+ }
+ }
  std::printf("traversal production policy: %d checks, %d failures\n",checks,failures);return failures?1:0;
 }

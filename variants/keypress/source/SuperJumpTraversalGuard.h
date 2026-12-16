@@ -15,17 +15,18 @@ inline Snapshot ReadOnce(const boss::Reader&r,const boss::Profile&p,bool native_
  Snapshot x{};if(!p.valid||!native_valid)return x;x.reason=Reason::Root;
  if(!r.Get(p.actor_root_slot,x.root)||!r.Get(x.root+0x30,x.context)||!(x.actor=boss::ReadActiveActor(r,p,x.context))||!r.Get(x.context+8,x.registry))return x;
  x.reason=Reason::Identity;
- if(!r.Get(x.actor,x.vtable)||(x.vtable!=p.base+0x5991108&&x.vtable!=p.base+0x5990BF0&&x.vtable!=p.base+0x5991630)||!r.Get(x.actor+0x60,x.uid)||!r.Get(x.actor+0x68,x.parts)||!r.Get(x.parts+0x20,x.status)||!r.Get(x.actor+0x88,x.type)||!r.Get(x.type+1,x.actor_type)||!boss::NativeActorType(x.actor_type)||!r.Get(x.status+0x293,x.dead)||!r.Get(x.status+0x3b8,x.flags_a)||!r.Get(x.status+0x3c0,x.flags_b)||x.dead||(x.flags_a|x.flags_b)>=0x80ULL)return x;
+ if(!r.Get(x.actor,x.vtable)||!boss::KnownGeneralActor(p,x.vtable)||!r.Get(x.actor+0x60,x.uid)||!r.Get(x.actor+0x68,x.parts)||!r.Get(x.parts+0x20,x.status)||!r.Get(x.actor+0x88,x.type)||!r.Get(x.type+1,x.actor_type)||!boss::NativeActorType(x.actor_type)||!r.Get(x.status+0x293,x.dead)||!r.Get(x.status+0x3b8,x.flags_a)||!r.Get(x.status+0x3c0,x.flags_b)||x.dead||(x.flags_a|x.flags_b)>=0x80ULL)return x;
  x.reason=Reason::Registry;boss::Registry map{};uintptr_t found=0;
  if(!boss::LoadRegistry(r,x.registry,map)||boss::FindActor(r,map,x.uid,found)!=boss::Lookup::Found||found!=x.actor)return x;
  x.reason=Reason::Controller;uintptr_t owner=0;
  if(!r.Get(x.parts+0x40,x.controller)||!r.Get(x.controller+0x58,x.wrapper)||!r.Get(x.wrapper,owner)||owner!=x.actor||!r.Get(x.controller+0xc8,x.movement)||!r.Get(x.movement+0x68,owner)||owner!=x.actor)return x;
  x.reason=Reason::Ground;
- if(!r.Get(x.movement+0x60,x.physics)||!r.Get(x.physics+0xd8,x.ground)||!r.Get(x.physics+0x140,x.contact)||!r.Get(x.ground+0x1098,x.f90)||!r.Get(x.ground+0x1078,x.f70)||!r.Get(x.ground+0x1099,x.f91)||!r.Get(x.contact+0x468,x.c458)||!r.Get(x.contact+0x2fe,x.c2ee))return x;
+ if(!r.Get(x.movement+0x60,x.physics)||!r.Get(x.physics+0xd8,x.ground)||!r.Get(x.physics+0x140,x.contact)||!r.Get(x.ground+(p.current_layout?current_game::kGroundEnabled:0x1098),x.f90)||!r.Get(x.ground+(p.current_layout?current_game::kGroundId:0x1078),x.f70)||!r.Get(x.ground+(p.current_layout?current_game::kGroundFallback:0x1099),x.f91)||!r.Get(x.contact+(p.current_layout?current_game::kContactGrounded:0x468),x.c458)||!r.Get(x.contact+0x2fe,x.c2ee))return x;
  if(!r.Get(x.contact+0x2d0,x.frame_body)||x.frame_body<0x10000||x.frame_body>=0x7FFFFFFFFF70ULL)return x;
  x.grounded=(x.f90&&x.f70!=-1)||(!x.f91&&(x.c458==1||!x.c2ee));
  x.reason=Reason::Component;
- if(!r.Get(x.parts+0x78,x.component)||!r.Get(x.component,x.component_vtable)||x.component_vtable!=p.base+0x5994CC8||!r.Get(x.component+8,owner)||owner!=x.actor||!r.Get(x.component+0xa4c,x.lane0)||!r.Get(x.component+0xa4c+0x1a0,x.lane1))return x;
+ const auto lane=p.current_layout?current_game::kAxiomLane:0xA4C;
+ if(!r.Get(x.parts+0x78,x.component)||!r.Get(x.component,x.component_vtable)||x.component_vtable!=p.base+(p.current_layout?current_game::kAxiomVtable:0x5994CC8)||!r.Get(x.component+8,owner)||owner!=x.actor||!r.Get(x.component+lane,x.lane0)||!r.Get(x.component+lane+0x1a0,x.lane1))return x;
  if(!boss::MatchesActiveActor(r,p,x.root,x.context,x.actor)||!boss::SameRegistry(r,map)||boss::FindActor(r,map,x.uid,found)!=boss::Lookup::Found||found!=x.actor){x.reason=Reason::Changed;return x;}
  x.valid=true;x.reason=Reason::Valid;return x;
 }

@@ -17,7 +17,8 @@ void Check(bool ok,const char* name) {
     if (!ok) { ++failures; std::printf("FAIL %s\n",name); }
 }
 
-constexpr auto kMotionOffset=MOTION_PRODUCER_RVA+sizeof(MOTION_PRODUCER);
+constexpr uintptr_t kFixtureMotionProducerRva=0x460331A;
+constexpr auto kMotionOffset=kFixtureMotionProducerRva+sizeof(MOTION_PRODUCER);
 
 void Producer() {
     auto* image=static_cast<uint8_t*>(VirtualAlloc(nullptr,0x4610000,MEM_RESERVE,PAGE_READWRITE));
@@ -53,6 +54,13 @@ void Producer() {
 extern "C" int MotionFixture(uintptr_t body,float* values,int selector);
 extern "C" const uint8_t MotionFixtureSite[];
 
+bool QueueAfterIdleSample() {
+    ReportDelivery();
+    float neutral[4]{};
+    const auto body=g_currentFrameBody.load();
+    if(body) ConsumeBoostFrame(neutral,body,body+0x90);
+    return QueueBoost(g_cancelGeneration,false);
+}
 void Replay() {
     auto* target=const_cast<uint8_t*>(MotionFixtureSite);
     auto hook=safetyhook::MidHook::create(target,OnMotionFrame,safetyhook::MidHook::StartDisabled);
@@ -60,6 +68,10 @@ void Replay() {
     const bool installed=hook && MotionTrampolineMatches(*hook,at) && hook->enable();
     Check(installed,"SafetyHook relocates the authored native JE and MOVAPS");
     if (!installed) return;
+    g_hookSite=target;
+    g_motionHook=&*hook;
+    g_ready.store(true);
+    Check(MotionOwned(),"owned producer relay leads to the prepared SafetyHook stub");
     guardfixture::Fixture f;
     g_bossProfile=f.p;
     g_traversalProfileValid=true;
@@ -70,7 +82,7 @@ void Replay() {
     g_boostFrames=1;
     for (int branch : {1,2}) {
         float values[4]{1,2,3,4};
-        Check(!RefreshBoostContext() && QueueBoost(),"grounded native fixture queues a classic boost");
+        Check(!RefreshBoostContext() && QueueAfterIdleSample(),"grounded native fixture queues a classic boost");
         Check(MotionFixture(f.body+0x100,values,branch)==branch && values[1]==2 && g_boostRemaining==1,
               "foreign physics body preserves branch and the queued boost");
         const auto mxcsr=_mm_getcsr();
@@ -79,12 +91,13 @@ void Replay() {
               "current player writes only the vertical lane and preserves native branch and MXCSR");
     }
     float values[4]{1,2,3,4};
-    Check(QueueBoost(),"foreground fixture can queue again");
+    Check(QueueAfterIdleSample(),"foreground fixture can queue again");
     g_testForeground=0;
     Check(MotionFixture(f.body,values,1)==1 && values[1]==2 && !g_boostRemaining,
           "focus loss before a native frame cancels pending delivery");
     Check(hook->disable().has_value() && !memcmp(target,kMotionEntry.data(),kMotionEntry.size()),
           "SafetyHook restores authored fixture bytes");
+    g_motionHook=nullptr;g_hookSite=nullptr;g_ready=false;
     g_testGuardReader={};
     g_testForeground=-1;
     g_bossProfile={};
@@ -237,7 +250,7 @@ void ResidentProducer(const superjump::menu60::Profile& profile) {
     Check(producerPage && state && resident,"authored resident movement regions commit");
     if (!producerPage || !state || !resident) return;
 
-    auto* producer=image+MOTION_PRODUCER_RVA;
+    auto* producer=image+kFixtureMotionProducerRva;
     auto* delta=image+menu::kDeltaRva;
     auto* writer=delta+8;
     const auto base=reinterpret_cast<uintptr_t>(image), module=reinterpret_cast<uintptr_t>(state);
@@ -307,10 +320,11 @@ void ResidentProducer(const superjump::menu60::Profile& profile) {
     VirtualFree(image,0,MEM_RELEASE);
 }
 
-void Movement(const superjump::menu60::Profile& profile) {
+void Movement(const superjump::menu60::Profile& profile,bool current=false) {
     namespace menu=superjump::menu60;
     guardfixture::Fixture f;
-    const auto entry=f.p.base+menu::kStepper;
+    f.p.current_layout=current;
+    const auto entry=f.p.base+(current?superjump::current_game::kStepper:menu::kStepper);
     const uintptr_t owner=0x153000000, bridge=0x149000000;
     const menu::Provider provider{owner,&profile};
     f.Put(owner+profile.stepperOriginal,bridge);
@@ -347,7 +361,7 @@ void Movement(const superjump::menu60::Profile& profile) {
     f.changing=entry; f.tear=true;
     Check(!read(),"racing entry snapshot fails closed");
     f.changing=0; f.Put(entry,entryPatch);
-    const auto locomotion=f.p.base+menu::kLocomotion;
+    const auto locomotion=f.p.base+(current?superjump::current_game::kLocomotion:menu::kLocomotion);
     const uintptr_t locomotionBridge=0x149000100;
     const auto acceptPair=[](void*,uintptr_t at,size_t n) {
         return (at==0x149000000 || at==0x149000100) && n==menu::StepperBridge{}.size();
@@ -363,27 +377,36 @@ void Movement(const superjump::menu60::Profile& profile) {
     f.Put(locomotionBridge,stub);
     f.Put(owner+profile.locomotionOriginal,locomotionBridge);
     f.Put(owner+profile.locomotionTarget,locomotion);
-    f.Put(owner+profile.movementReady,std::array<uint8_t,2>{1,1});
-    Check(menu::LocomotionReady(f.Reader(),f.p.base,provider,acceptPair),"exact published Menu movement pair passes");
-    f.Put(owner+profile.movementReady,std::array<uint8_t,2>{1,0});
-    Check(!menu::LocomotionReady(f.Reader(),f.p.base,provider,acceptPair),"partial Menu movement publication refuses");
-    f.Put(owner+profile.movementReady,std::array<uint8_t,2>{1,1});
+    const auto ready=[&](uint8_t first,uint8_t second) {
+        f.Put(owner+profile.movementReady,first);
+        f.Put(owner+menu::StepperReadyRva(profile),second);
+    };
+    const auto accepts=[&](menu::Provider candidate) {
+        return superjump::classic::LocomotionReady(f.Reader(),f.p,candidate,acceptPair);
+    };
+    ready(1,1);
+    Check(accepts(provider),"exact published Menu movement pair passes");
+    ready(1,0);
+    Check(!accepts(provider),"partial Menu movement publication refuses");
+    ready(1,1);
     f.Put<uint8_t>(locomotionBridge+menu::kLocomotionPrefix.size()+6,0);
-    Check(!menu::LocomotionReady(f.Reader(),f.p.base,provider,acceptPair),"altered locomotion jump-back refuses");
+    Check(!accepts(provider),"altered locomotion jump-back refuses");
     f.Put(locomotionBridge,stub);
     f.Put(owner+profile.locomotionTarget,locomotion+1);
-    Check(!menu::LocomotionReady(f.Reader(),f.p.base,provider,acceptPair),"altered locomotion target slot refuses");
+    Check(!accepts(provider),"altered locomotion target slot refuses");
     f.Put(owner+profile.locomotionTarget,locomotion);
     const auto& other=&profile==&menu::kEarlier ? menu::kUpdated : menu::kEarlier;
-    Check(!menu::LocomotionReady(f.Reader(),f.p.base,{owner,&other},acceptPair),"other Menu build's slots cannot admit this detour");
-    f.Put(owner+profile.movementReady,std::array<uint8_t,2>{0,0});
+    Check(!accepts({owner,&other}),"other Menu build's slots cannot admit this detour");
+    ready(0,0);
     f.Put(locomotion,menu::kLocomotionPrefix);
     f.Put(entry,menu::kStepperPrefix);
-    Check(menu::LocomotionReady(f.Reader(),f.p.base,{1,nullptr},acceptPair),
+    Check(accepts({1,nullptr}),
           "foreign module identity alone does not block stock movement");
     f.changing=locomotion; f.reads=0; f.tear=true;
-    Check(!menu::LocomotionReady(f.Reader(),f.p.base,provider,acceptPair),"racing stock movement patch refuses");
+    Check(!accepts(provider),"racing stock movement patch refuses");
     f.changing=0; f.tear=false;
+
+    if (current) return;
 
 
 #ifndef THIRD_VARIANT
@@ -392,7 +415,7 @@ void Movement(const superjump::menu60::Profile& profile) {
     Check(!EvaluateBoostEligibility().blocked,"idle Menu and grounded typed player can establish eligibility");
     f.Ground(false);
     g_boostY=40;g_boostFrames=5;
-    Check(QueueBoost(),"standalone boost queues with Menu features inactive");
+    Check(QueueAfterIdleSample(),"standalone boost queues with Menu features inactive");
     if (&profile==&menu::kUpdated) {
         f.Put(owner+profile.flightEnabled,uint32_t{1});
         Check(!MenuAllowsBoost(f.Reader()),"updated Menu can arm flight and blocks boosts as soon as enabled");
@@ -413,7 +436,7 @@ void Movement(const superjump::menu60::Profile& profile) {
     Check(!EvaluateBoostEligibility().blocked,"embedded Menu jump can coexist after flight ends and the player lands");
     ConsumeBoostFrame(delta,f.body,f.body+0x90);
     Check(delta[1]==2,"ordinary Menu jump delta passes without a standalone request");
-    Check(QueueBoost(),"deliberate standalone request queues while Menu jump is enabled");
+    Check(QueueAfterIdleSample(),"deliberate standalone request queues while Menu jump is enabled");
     ConsumeBoostFrame(delta,f.body,f.body+0x90);
     Check(delta[1]==40,"standalone request applies configured absolute delta without multiplying a Menu-scaled frame");
     if (&profile==&menu::kMenu601 || &profile==&menu::kMenu604 || profile.adaptive) {
@@ -427,9 +450,9 @@ void Movement(const superjump::menu60::Profile& profile) {
     g_boostRemaining=0;
     f.Put(owner+profile.jumpEnabled,uint32_t{2});
     delta[1]=2;
-    Check(EvaluateBoostEligibility().blocked && !QueueBoost(),"invalid Menu jump state cannot authorize a boost");
+    Check(EvaluateBoostEligibility().blocked && !QueueAfterIdleSample(),"invalid Menu jump state cannot authorize a boost");
     f.Put(owner+profile.jumpEnabled,uint32_t{1});
-    Check(QueueBoost(),"stable valid flag requalifies on grounded player");
+    Check(QueueAfterIdleSample(),"stable valid flag requalifies on grounded player");
     f.changing=owner+profile.jumpEnabled; f.reads=0; f.tear=true;
     ConsumeBoostFrame(delta,f.body,f.body+0x90);
     Check(delta[1]==2 && !g_boostRemaining,"changing Menu jump state cancels pending delivery");
@@ -461,11 +484,13 @@ int main() {
     superjump::menu60::AdaptiveLayout layout{};
     layout.flight=superjump::menu60::kMenu604Writer;
     auto discovered=superjump::menu60::kMenu604;
+    layout.stepperReady=discovered.movementReady+13;
     discovered.timestamp=0xA0920731;
     discovered.adaptive=&layout;
     ResidentFlight(discovered);
     ResidentProducer(discovered);
     Movement(discovered);
+    Movement(discovered,true);
     std::printf("Menu60 integration checks=%u failures=%u authoredOnly=1 gameOrForeignAsiExecuted=0\n",checks,failures);
     return failures ? 1 : 0;
 }

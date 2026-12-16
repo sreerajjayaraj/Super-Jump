@@ -1,9 +1,9 @@
-# Changelog
+# Super Jump Third Palm 2.07.01.05rc1
 
-## 205TP / P22
+Standalone • 16 December 2026 • Steam 2.07.01
 
-- Converted the boost delivery path to SafetyHook and kept all native hook targets inside CrimsonDesert.exe.
-- Removed game-version and whole-executable hash checks from runtime admission. The plugin still validates the native instructions and data layouts it uses.
-- Restricted keyboard and controller polling to the game’s foreground window and required a fresh press after focus returns.
-- Removed the hook inside DesertLink. DesertLink controls its own jump multiplier, and Third Palm treats flight and movement state as read-only.
-- Preserved Kliff’s third downward palm and the double-jump fallback for Damiane and Oongka.
+- Reports the number of writes delivered for each boost. Only a successful write renews the 250 ms progress timer.
+- A busy motion sample can be skipped. The next write still requires the same character, valid action and movement state.
+- Retains the verified stock, True Double-Jump and Age of Magic action layouts. This ZIP contains no third-party action charts.
+
+Verified with offline tests. Live gameplay confirmation for this build is pending.

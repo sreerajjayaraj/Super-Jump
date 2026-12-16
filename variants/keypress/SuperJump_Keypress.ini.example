@@ -1,0 +1,24 @@
+; Super Jump Keypress 1.5.99.4 - Standalone
+; Keep this file beside SuperJump_Keypress.asi.
+; BoostY sets vertical strength. BoostFrames sets the duration in movement frames.
+; ChainYieldMs and ChainProbeMs control the wait for other movement mods at startup.
+
+[SuperJump]
+Enabled=1
+InputDiagnostics=0
+BoostY=40.0
+BoostFrames=5
+InitDelayMs=3000
+ChainYieldMs=45000
+ChainProbeMs=100
+HotkeyMod=16
+HotkeyMod2=67
+HotkeyKey=32
+RequireStationary=1
+StationaryThresh=0.04
+AnimCrouch=0
+ControllerButton=4096
+ControllerModifier=256
+ControllerHoldMs=1500
+ControllerIdleMs=500
+ControllerInteractionLockoutMs=4000

@@ -2,7 +2,7 @@
 #include "SuperJumpBossGuard.h"
 namespace superjump::boss {
 // Native player, UI, and encounter instruction contracts at known RVAs.
-inline Profile ValidateProfile(const Reader& r,uintptr_t base) {
+inline Profile ValidateOriginalProfile(const Reader& r,uintptr_t base) {
     Profile p{base,base+0x7245218,base+0x7246310,base+0x59C1D90,false};
     p.actor_root_slot=base+0x72451C0;
     uint16_t mz=0,machine=0,magic=0;uint32_t pe=0,signature=0;
@@ -263,5 +263,12 @@ inline Profile ValidateProfile(const Reader& r,uintptr_t base) {
     }
     if(!r.Get(base+0x59C2760+0x28,method)||method!=base+0x9C6280)return p;
     p.valid=true;return p;
+}
+inline Profile ValidateProfile(const Reader& reader,uintptr_t base) {
+    const auto legacy=ValidateOriginalProfile(reader,base);
+    if (legacy.valid || !current_game::VerifyBoss(reader,base)) return legacy;
+    Profile current{base,base+current_game::kUiRoot,base+current_game::kCharacterInfo,
+                    base+current_game::kClientUserActorVtable,true,base+current_game::kActorRoot,true};
+    return current;
 }
 } // namespace superjump::boss

@@ -24,6 +24,7 @@ struct ModeOwner {
 struct AdaptiveLayout {
     FlightWriterProfile flight{};
     ModeOwner mode{};
+    uintptr_t stepperReady=0;
     uintptr_t jumpMultiply=0;
     std::array<uint8_t,12> jumpBytes{};
 };
@@ -108,6 +109,10 @@ inline bool WritableSlot(uintptr_t owner,uintptr_t at,size_t size) {
            native_memory::Region(at,size,owner,MEM_IMAGE,PAGE_WRITECOPY);
 }
 
+inline uintptr_t StepperReadyRva(const Profile& profile) {
+    return profile.adaptive ? profile.adaptive->stepperReady : profile.movementReady+1;
+}
+
 template<class T>
 bool MatchesImage(const Reader& r,uintptr_t owner,uintptr_t rva,const T& expected,DWORD protection) {
     T actual{};
@@ -122,7 +127,8 @@ inline bool MovementSlots(const Reader& r,Provider menu) {
            WritableSlot(owner,owner+p.jumpEnabled,sizeof(uint32_t)) &&
            WritableSlot(owner,owner+p.stepperTarget,sizeof(uintptr_t)) &&
            WritableSlot(owner,owner+p.stepperOriginal,sizeof(uintptr_t)) &&
-           WritableSlot(owner,owner+p.movementReady,2) &&
+           WritableSlot(owner,owner+p.movementReady,1) &&
+           WritableSlot(owner,owner+StepperReadyRva(p),1) &&
            WritableSlot(owner,owner+p.locomotionTarget,sizeof(uintptr_t)) &&
            WritableSlot(owner,owner+p.locomotionOriginal,sizeof(uintptr_t)) &&
            MatchesImage(r,owner,p.flightHelper,p.flightBytes,PAGE_EXECUTE_READ) &&
@@ -199,28 +205,28 @@ struct TraversalView {
 inline constexpr uintptr_t kLocomotion=0x46027C0;
 inline constexpr std::array<uint8_t,7> kLocomotionPrefix{0x48,0x8B,0xC4,0x4C,0x89,0x48,0x20};
 
-inline bool LocomotionReady(const Reader& r,uintptr_t base,Provider menu,
-                            bool (*executable)(void*,uintptr_t,size_t)=PrivateExecutable) {
+inline bool LocomotionReadyAt(const Reader& r,uintptr_t entry,uintptr_t stepperEntry,Provider menu,
+                              bool (*executable)(void*,uintptr_t,size_t)=PrivateExecutable) {
     std::array<uint8_t,7> locomotion{}, stepper{};
-    if (!r.Get(base+kLocomotion,locomotion) || !r.Get(base+kStepper,stepper))
+    if (!r.Get(entry,locomotion) || !r.Get(stepperEntry,stepper))
         return false;
     const bool stockLocomotion=locomotion==kLocomotionPrefix;
     const bool stockStepper=stepper==kStepperPrefix;
     const auto flagsAre=[&](uint8_t expected) {
-        std::array<uint8_t,2> flags{};
-        return r.Get(menu.module+menu.profile->movementReady,flags) && flags[0]==expected && flags[1]==expected;
+        uint8_t locomotionReady=0,stepperReady=0;
+        return r.Get(menu.module+menu.profile->movementReady,locomotionReady) && locomotionReady==expected &&
+               r.Get(menu.module+StepperReadyRva(*menu.profile),stepperReady) && stepperReady==expected;
     };
     if (stockLocomotion && stockStepper) {
         std::array<uint8_t,7> nextLocomotion{}, nextStepper{};
         return (!menu || flagsAre(0)) &&
-               r.Get(base+kLocomotion,nextLocomotion) && nextLocomotion==locomotion &&
-               r.Get(base+kStepper,nextStepper) && nextStepper==stepper &&
+               r.Get(entry,nextLocomotion) && nextLocomotion==locomotion &&
+               r.Get(stepperEntry,nextStepper) && nextStepper==stepper &&
                (!menu || flagsAre(0));
     }
     if (!menu || stockLocomotion || stockStepper || !flagsAre(1)) return false;
-    TraversalView view{r,r,base+kStepper,menu,executable};
+    TraversalView view{r,r,stepperEntry,menu,executable};
     StepperSnapshot stepperFirst{}, stepperSecond{};
-    const auto entry=base+kLocomotion;
     const auto observe=[&](StepperSnapshot& snapshot) {
         if (!r.Get(menu.module+menu.profile->locomotionTarget,snapshot.target) || snapshot.target!=entry ||
             !r.Get(menu.module+menu.profile->locomotionOriginal,snapshot.original) ||
@@ -243,7 +249,13 @@ inline bool LocomotionReady(const Reader& r,uintptr_t base,Provider menu,
            stepperFirst==stepperSecond && stepperFirst.entry==stepper &&
            observe(a) && observe(b) && a==b && a.entry==locomotion && flagsAre(1);
 }
-inline constexpr uintptr_t kDeltaRva=0x460358F, kWriterRva=kDeltaRva+8;
+
+inline bool LocomotionReady(const Reader& r,uintptr_t base,Provider menu,
+                            bool (*executable)(void*,uintptr_t,size_t)=PrivateExecutable) {
+    return LocomotionReadyAt(r,base+kLocomotion,base+kStepper,menu,executable);
+}
+inline constexpr uintptr_t kDeltaRva=0x460358F;
+inline constexpr size_t kDeltaPrefixSize=8;
 inline constexpr std::array<uint8_t,18> kStockDelta{
     0x0F,0x28,0xC6,0xF3,0x45,0x0F,0x5C,0xC8,
     0x41,0x0F,0x58,0x45,0x00,0x41,0x0F,0x11,0x45,0x00
@@ -293,13 +305,13 @@ struct WriterSnapshot {
     bool operator==(const WriterSnapshot&) const = default;
 };
 
-inline bool DeltaReady(const Reader& r,uintptr_t base,Provider menu,bool forBoost,
-                       bool (*executable)(void*,uintptr_t,size_t)=FlightCaveRegion) {
+inline bool DeltaReadyAt(const Reader& r,uintptr_t base,uintptr_t delta,Provider menu,bool forBoost,
+                         bool (*executable)(void*,uintptr_t,size_t)=FlightCaveRegion) {
     std::array<uint8_t,kStockDelta.size()> entry{};
-    if (!r.Get(base+kDeltaRva,entry)) return false;
+    if (!r.Get(delta,entry)) return false;
     if (entry==kStockDelta) {
         std::array<uint8_t,kStockDelta.size()> again{};
-        return r.Get(base+kDeltaRva,again) && again==entry;
+        return r.Get(delta,again) && again==entry;
     }
 
     const auto* writer=menu ? FlightWriterFor(menu.profile) : nullptr;
@@ -308,7 +320,7 @@ inline bool DeltaReady(const Reader& r,uintptr_t base,Provider menu,bool forBoos
         memcmp(entry.data()+13,"\x90\x90\x90\x90\x90",5) ||
         (forBoost && !NeutralFlight(r,menu,*writer))) return false;
 
-    const auto site=base+kWriterRva;
+    const auto site=delta+kDeltaPrefixSize;
     int32_t displacement=0;
     memcpy(&displacement,entry.data()+9,sizeof(displacement));
     const auto cave=static_cast<uintptr_t>(static_cast<int64_t>(site+5)+displacement);
@@ -333,9 +345,14 @@ inline bool DeltaReady(const Reader& r,uintptr_t base,Provider menu,bool forBoos
     std::array<uint8_t,kFlightCave.size()> actual{};
     std::array<uint8_t,kStockDelta.size()> again{};
     return observe(first) && r.Get(cave,actual) && actual==expected &&
-           r.Get(base+kDeltaRva,again) && again==entry &&
+           r.Get(delta,again) && again==entry &&
            observe(second) && first==second && r.Get(cave,actual) && actual==expected &&
            (!forBoost || NeutralFlight(r,menu,*writer));
+}
+
+inline bool DeltaReady(const Reader& r,uintptr_t base,Provider menu,bool forBoost,
+                       bool (*executable)(void*,uintptr_t,size_t)=FlightCaveRegion) {
+    return DeltaReadyAt(r,base,base+kDeltaRva,menu,forBoost,executable);
 }
 
 #include "AdaptiveMenuContract.h"

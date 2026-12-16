@@ -175,15 +175,17 @@ inline bool Discover(Reader reader,uintptr_t owner,Profile& result,AdaptiveLayou
     candidate.stepperOriginal=image.Relative(stepInstall,3,7);
     candidate.stepperTarget=image.Relative(stepInstall+0x1E,3,7);
     candidate.movementReady=image.Relative(locInstall+0x68,2,6);
+    const auto stepperReady=image.Relative(stepInstall+0x59,3,7);
     if (!candidate.flightEnabled || !candidate.jumpEnabled || !candidate.locomotionOriginal ||
         !candidate.locomotionTarget || !candidate.stepperOriginal || !candidate.stepperTarget ||
-        !candidate.movementReady || image.Relative(stepper+0x27,3,8)!=candidate.stepperOriginal ||
+        !candidate.movementReady || !stepperReady || stepperReady==candidate.movementReady ||
+        image.Relative(stepper+0x27,3,8)!=candidate.stepperOriginal ||
         image.Relative(flight+10,2,6)!=candidate.flightEnabled+4 ||
         image.Relative(flightState,2,6)!=candidate.flightEnabled+4 ||
-        image.Relative(stepInstall+0x59,3,7)!=candidate.movementReady+1 ||
         !image.FunctionRow(stepper,candidate.stepperHandlerRow,candidate.stepperRow)) return false;
 
     AdaptiveLayout data{};
+    data.stepperReady=stepperReady;
     constexpr std::array<uintptr_t,6> offsets{0x90,0xE9,0x142,0x1C2,0x263,0x2E7};
     for (size_t i=0;i<offsets.size();++i) {
         data.flight.slots[i]=image.Relative(emit+offsets[i],3,7);

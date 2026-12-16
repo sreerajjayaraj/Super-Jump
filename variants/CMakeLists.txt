@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.28)
+project(SuperJumpClassicDependencies LANGUAGES C CXX)
+
+set(SAFETYHOOK_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+set(SAFETYHOOK_BUILD_TEST OFF CACHE BOOL "" FORCE)
+set(SAFETYHOOK_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(SAFETYHOOK_FETCH_ZYDIS ON CACHE BOOL "" FORCE)
+set(FETCHCONTENT_SOURCE_DIR_ZYDIS "${CMAKE_CURRENT_SOURCE_DIR}/third-palm/reference/P26/deps/zydis" CACHE PATH "" FORCE)
+set(ZYAN_ZYCORE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/third-palm/reference/P26/deps/zydis/dependencies/zycore" CACHE PATH "" FORCE)
+add_subdirectory(third-palm/reference/P26/deps/safetyhook deps/safetyhook)

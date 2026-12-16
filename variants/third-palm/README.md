@@ -1,9 +1,17 @@
-# Super Jump Third Palm P22
+# Super Jump Third Palm 2.07.01.05rc1
 
-Source for the Windows x64 Crimson Desert mod published as `SJ_ThirdPalmv205` (Nexus version `205TP`, internal version `1.6.2.21`).
+Standalone for Steam 2.07.01. Maintained by sreerajjay (SrJ). Original concept by dukusmaximus.
 
-Kliff receives a boost after the third successful downward Force Palm in his opening jump combo. Damiane and Oongka retain the double-jump fallback. Original Super Jump concept by dukusmaximus. [Nexus mod page](https://www.nexusmods.com/crimsondesert/mods/3041)
+With Kliff, jump once from the ground and perform three successful downward aerial Force Palms in the same sequence. With Damiane or Oongka, use the native double jump. The trigger follows native actions. The tested True Double-Jump and Age of Magic charts are recognized. A separate data merge may be necessary when multiple mods replace the same charts.
 
-All three native hooks use SafetyHook inside the main `CrimsonDesert.exe` executable mapping. The mod checks the executable basename, executable-page ownership, and surrounding native instructions. Updates that change a required instruction or data layout can cause the affected feature to refuse initialization. Keyboard and XInput polling require the game to own the foreground window, and a focus change cancels pending boosts. DesertLink compatibility checks read its movement and flight state. Third Palm yields while True Flight is engaged.
+## Build
 
-[Build and test steps](BUILD.md) · [Changelog](CHANGELOG.md)
+Use the [full repository and Windows toolchain](../../BUILD.md). From this folder, Build.cmd builds the ASI and runs CTest. See the [Third Palm build notes](BUILD.md). The output is `build/SuperJump_ThirdPalm.asi`.
+
+[Source](src/) · [Tests](tests/) · [Changes](CHANGELOG.md) · [Configuration example](SuperJump_ThirdPalm.ini.example)
+
+## Configuration
+
+Use only one Super Jump variant. Keep `SuperJump_ThirdPalm.ini` beside `SuperJump_ThirdPalm.asi`. The example starts at BoostY=40.0. Save and wait one second before starting a new jump.
+
+In logs/SuperJump_ThirdPalm.log, match BOOST_QUEUED and BOOST_DELIVERY by request ID. BOOST_APPLIED records the first write. A complete default request has applied=5/5.

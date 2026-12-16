@@ -1,0 +1,31 @@
+; Super Jump Double Jump 1.5.98.4 - Standalone
+; Keep this file beside SuperJump_DoubleJump.asi.
+; BoostY sets vertical strength. BoostFrames sets the duration in movement frames.
+; ChainYieldMs and ChainProbeMs control the wait for other movement mods at startup.
+
+[SuperJump]
+Enabled=1
+InputDiagnostics=0
+TriggerMode=InputDoubleJump
+InitDelayMs=3000
+ChainYieldMs=45000
+ChainProbeMs=100
+BoostFrames=5
+BoostY=40.0
+JumpKey=32
+ControllerJumpButton=16384
+DoubleJumpWindowMs=900
+DoubleJumpFireDelayMs=40
+DoubleJumpCooldownMs=900
+RequireGroundedFirstPress=1
+RequireAirborneSecondPress=1
+FirstPressAirborneGraceMs=120
+AirborneDeltaYMin=0.001
+AxiomGuardEnabled=1
+AxiomKey=9
+ControllerAxiomButton=64
+ControllerAxiomExcludeButtons=128
+AxiomActivationHoldMs=120
+AxiomLatchTimeoutMs=12000
+AxiomFirstJumpWindowMs=1500
+AnimCrouch=0

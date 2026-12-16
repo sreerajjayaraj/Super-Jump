@@ -20,7 +20,8 @@
 #include "SuperJumpGameDoubleJumpPolicy.h"
 #include "SuperJumpAxiomGuardPolicy.h"
 #include "SuperJumpTraversalNativeProfile.h"
-#include "../../shared/MenuFlight.h"
+#include "../../shared/MovementStartup.h"
+#include "DoubleJumpStartup.h"
 #include "safetyhook/mid_hook.hpp"
 #include <xmmintrin.h>
 #include <bit>
@@ -33,7 +34,7 @@ static bool g_nativeMovementChecksReady=false;
 
 using GetCursorInfoFn = BOOL (WINAPI*)(PCURSORINFO);
 static GetCursorInfoFn ResolveGetCursorInfo() {
-    static HMODULE user32 = LoadLibraryA("user32.dll");
+    static HMODULE user32 = GetModuleHandleW(L"user32.dll");
     static GetCursorInfoFn fn = user32
         ? (GetCursorInfoFn)GetProcAddress(user32, "GetCursorInfo")
         : nullptr;
@@ -41,7 +42,6 @@ static GetCursorInfoFn ResolveGetCursorInfo() {
 }
 
 
-// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Config ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
 static float    g_boostY            = 40.0f;
 static int      g_boostFrames       = 5;
 static float    g_stationaryThresh  = 0.04f;   // legacy v1.2 (delta-based, no longer used)
@@ -87,23 +87,27 @@ static int      g_axiomActivationHoldMs = 120;
 static int      g_axiomLatchTimeoutMs = 12000;
 static int      g_axiomFirstJumpWindowMs = 1500;
 
-// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Game addresses (v1.06.00) ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-// AOB-resolved at install time. Default is v1.06.00; overwritten on first
-// successful CD_Player AOB hit (see InstallHooks / FindHookSite).
 
-// DELTA hook bytes: MOVAPS xmm0,xmm6 / SUBSS xmm9,xmm8 / ADDPS xmm0,[r13] / MOVUPS [r13],xmm0
-static constexpr uint32_t MOTION_PRODUCER_RVA = 0x460331A;
-static constexpr uint8_t MOTION_PRODUCER[] = {
-    0x83,0x7C,0x24,0x30,0x02, // cmp dword ptr [rsp+30h],2
-    0x0F,0x28,0x75,0x90       // movaps xmm6,[rbp-70h]
-};
-// The short JE runs after the native XMM6 load. Its fallthrough starts
-// with movaps xmm0,xmm6, so SafetyHook should displace exactly five bytes.
-static constexpr std::array<uint8_t,5> kMotionEntry{0x74,0x3E,0x0F,0x28,0xC6};
-static constexpr std::array<uint8_t,7> kMotionBranchTarget{0x48,0x8B,0x8D,0xD0,0x03,0x00,0x00};
-struct alignas(16) Vec4f { float x, y, z, w; };
-static volatile Vec4f    g_lastDelta      = {};
-static volatile int32_t  g_boostRemaining = 0;
+
+
+
+#include "../../shared/MotionProducerLocator.h"
+static constexpr auto& MOTION_PRODUCER = superjump::motion::kPrelude;
+static constexpr auto& kMotionEntry = superjump::motion::kEntry;
+static constexpr auto& kMotionBranchTarget = superjump::motion::kBranchTarget;
+struct Vec4f { float x, y, z, w; };
+alignas(16) static volatile Vec4f    g_lastDelta      = {};
+static volatile LONG g_boostRemaining = 0;
+static LONG FramesLeft() {
+    return InterlockedCompareExchange(&g_boostRemaining,0,0);
+}
+static std::atomic<const char*> g_stopReason{"idle"};
+static void StopDelivery(const char* reason) {
+    if (FramesLeft() > 0) {
+        g_stopReason.store(reason,std::memory_order_release);
+        InterlockedExchange(&g_boostRemaining,0);
+    }
+}
 // The worker publishes context through InterlockedExchange.
 static volatile LONG g_contextBlocked = 1;
 static superjump::boss::Profile g_bossProfile{};
@@ -112,8 +116,22 @@ static SRWLOCK g_eligibilityLock=SRWLOCK_INIT;
 static superjump::traversal::Epoch g_traversalEpoch{};
 static superjump::traversal::Epoch g_queuedEpoch{};
 static LONG g_queuedGeneration=0;
+// Only a successful, revalidated write extends the per-frame timeout.
+static constexpr ULONGLONG kFrameWaitMs=250;
+static ULONGLONG g_nextDeadline=0;
+static bool g_queuedAirOnly=false;
+static std::atomic<unsigned> g_deferredFrames{};
+struct DeliveryReport {
+    unsigned id=0, requested=0, deliveredStart=0, deferredStart=0;
+    ULONGLONG start=0;
+    const char* trigger="fixture";
+};
+static DeliveryReport g_report{}; // Worker only. No file I/O on the physics thread.
 static uintptr_t g_deltaBody=0;
 static LONG g_deltaGeneration=0;
+static ULONGLONG g_deltaAt=0;
+static std::atomic<unsigned> g_observationOverlaps{}, g_deliveryOverlaps{};
+static std::atomic<const char*> g_lastBlock{"startup"};
 static std::atomic<uintptr_t> g_currentFrameBody{0};
 static bool g_traversalProfileValid=false;
 static volatile LONG g_cancelGeneration=0;
@@ -134,11 +152,12 @@ static bool AcquireVariantLease() {
 static void ConsumeBoostFrame(float* delta,uintptr_t nativeBody,uintptr_t nativeDestination);
 static std::atomic<uint32_t> g_boostYBits{0};
 
-// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Hook state ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
 static uint8_t* g_hookSite = nullptr;
 static safetyhook::MidHook* g_motionHook = nullptr;
+[[maybe_unused]] static bool g_startedInGame = false;
+static std::atomic<bool> g_ready{};
+static std::atomic<unsigned> g_delivered{}, g_lastAppliedBits{};
 static superjump::menu60::PublishedProvider g_menuOwner{};
-static bool     g_startedInGame = false;
 static std::atomic<bool> g_ownPinned{false};
 static HMODULE g_ownModule=nullptr;
 using OwnPinApi=BOOL(WINAPI*)(DWORD,LPCWSTR,HMODULE*);
@@ -161,13 +180,17 @@ static bool EnsureOwnPinned(){
  g_ownPinned.store(true,std::memory_order_release);return true;
 }
 
-// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Log ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
 static std::ofstream g_log;
 static void Log(const char* msg) {
     if (g_log.is_open()) { g_log << "SuperJump: " << msg << "\n"; g_log.flush(); }
 }
 static void LogFmt(const char* fmt, ...) {
     char buf[512]; va_list ap; va_start(ap,fmt); vsnprintf(buf,512,fmt,ap); va_end(ap); Log(buf);
+}
+
+static ULONGLONG g_workerStart=0;
+static void StartupStage(const char* name) {
+    LogFmt("startup stage=%s worker_ms=%llu",name,GetTickCount64()-g_workerStart);
 }
 
 static bool IsCrimsonDesertProcess() {
@@ -177,10 +200,11 @@ static bool IsCrimsonDesertProcess() {
     return superjump::host::GameExecutable()!=nullptr;
 }
 
-// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ INI ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-static bool IsFreedomFlyerLoaded() {
-    return GetModuleHandleW(L"FreedomFlyer.asi") ||
-           GetModuleHandleW(L"FreedomFlyer.dll");
+static uintptr_t FreedomFlyerModule() {
+    const auto asi=GetModuleHandleW(L"FreedomFlyer.asi");
+    const auto dll=GetModuleHandleW(L"FreedomFlyer.dll");
+    if (asi && dll && asi!=dll) return UINTPTR_MAX;
+    return reinterpret_cast<uintptr_t>(asi?asi:dll);
 }
 
 static std::string g_iniPath;
@@ -197,7 +221,8 @@ static std::string IniString(const char* k, const char* d) {
     return std::string(b);
 }
 static void LoadConfig() {
-    g_boostY            = IniFloat("BoostY",           40.0f);
+    const float boost=IniFloat("BoostY",40.0f);
+    if(std::isfinite(boost) && boost>0) g_boostY=boost;
     g_boostFrames       = IniInt  ("BoostFrames",      5);
     g_stationaryThresh  = IniFloat("StationaryThresh", 0.04f);
     g_velThresh         = IniFloat("VelThresh",        0.3f);
@@ -250,35 +275,9 @@ static void LoadConfig() {
     g_axiomActivationHoldMs = IniInt("AxiomActivationHoldMs", 120);
     g_axiomLatchTimeoutMs = IniInt("AxiomLatchTimeoutMs", 12000);
     g_axiomFirstJumpWindowMs = IniInt("AxiomFirstJumpWindowMs", 1500);
-    g_boostYBits        = *reinterpret_cast<const uint32_t*>(&g_boostY);
+
 }
 
-// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ SEH-wrapped scalar reads ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
-// Kept as separate leaf functions because MSVC /EHsc rejects __try in any
-// function that needs C++ object unwinding ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ModThread spawns std::thread,
-// so the SEH-deref has to live in a function without C++ destructors.
-[[maybe_unused]] static uintptr_t SafeReadPtr(uintptr_t addr, bool* okOut) {
-    __try {
-        uintptr_t v = *reinterpret_cast<volatile uintptr_t*>(addr);
-        if (okOut) *okOut = true;
-        return v;
-    } __except(EXCEPTION_EXECUTE_HANDLER) {
-        if (okOut) *okOut = false;
-        return 0;
-    }
-}
-[[maybe_unused]] static float SafeReadF32(uintptr_t addr, bool* okOut) {
-    __try {
-        float v = *reinterpret_cast<volatile float*>(addr);
-        if (okOut) *okOut = true;
-        return v;
-    } __except(EXCEPTION_EXECUTE_HANDLER) {
-        if (okOut) *okOut = false;
-        return 0.0f;
-    }
-}
-
-// ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Find game module base ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
 static uint8_t* GetGameBase() {
     return reinterpret_cast<uint8_t*>(superjump::host::GameExecutable());
 }
@@ -310,11 +309,19 @@ static bool ReadBossMemory(void*,uintptr_t address,void* out,size_t size) {
 // Loader and file checks run only on the worker. The callback reads verified
 // Menu state under its existing nonblocking guard.
 static void PollMenuOwner() {
-    if (g_menuOwner.Load().module) return;
+    const auto previous=g_menuOwner.Load();
+    const auto current=GetModuleHandleW(L"DesertLinkModMenu.asi");
+    if (previous && previous.module==reinterpret_cast<uintptr_t>(current)) return;
+    if (!current && !previous.module && GetLastError()==ERROR_MOD_NOT_FOUND) return;
+    if (previous.module==1 && current) return;
+    if (g_ready.load()) {
+        InterlockedExchange(&g_epochInvalidateRequested,1);
+        InterlockedIncrement(&g_cancelGeneration);
+    }
+    if (!current) {g_menuOwner.Publish({1,nullptr}); return;}
     HMODULE owner=nullptr;
     if (!GetModuleHandleExW(0,L"DesertLinkModMenu.asi",&owner)) {
-        if (GetLastError()!=ERROR_MOD_NOT_FOUND)
-            g_menuOwner.Publish({1,nullptr});
+        g_menuOwner.Publish({1,nullptr});
         return;
     }
     g_menuOwner.Publish({1,nullptr});
@@ -324,7 +331,7 @@ static void PollMenuOwner() {
         Log("DesertLink: verified movement provider; standalone triggers share ground gameplay; flight owns flight frames");
     } else {
         FreeLibrary(owner);
-        Log("Menu movement contract unavailable; using verified native movement sites");
+        Log("Unknown Menu owner, motion disabled");
     }
 }
 
@@ -332,8 +339,7 @@ static bool MenuAllowsBoost(const superjump::boss::Reader& reader) {
     using namespace superjump::menu60;
     const auto menu=g_menuOwner.Load();
     if (!menu.module) return true;
-    if (!menu) return LocomotionReady(reader,g_bossProfile.base,menu) &&
-                      DeltaReady(reader,g_bossProfile.base,menu,true);
+    if (!menu) return false;
     if (!FlightAllowsBoost(reader,menu)) return false;
     // The DELTA producer writes the configured absolute delta only for a
     // standalone request. Ordinary embedded jump remains in Menu locomotion.
@@ -348,7 +354,13 @@ struct GuardDecision {
  superjump::context::UiResult ui{};
  superjump::traversal::Snapshot native{};
  ForegroundSnapshot foreground{};bool focused=false,cursor=false,blocked=true;
+ const char* reason="unknown";
 };
+#ifdef SUPERJUMP_TESTING
+// Only the offline harness supplies samples. Both builds use the same epoch,
+// guard decisions, queue and frame consumer below.
+static const GuardDecision* g_fixtureSample=nullptr;
+#endif
 // Caller holds g_eligibilityLock. Both worker and frame consumer use this path.
 static GuardDecision EvaluateBoostEligibility() {
  using namespace superjump;
@@ -359,12 +371,17 @@ static GuardDecision EvaluateBoostEligibility() {
  GuardDecision d{};
  if(InterlockedExchange(&g_epochInvalidateRequested,0))g_traversalEpoch={};
  const LONG generation=InterlockedCompareExchange(&g_cancelGeneration,0,0);
+#ifdef SUPERJUMP_TESTING
+ if(g_fixtureSample) d=*g_fixtureSample;
+ else {
+#endif
  d.encounter=boss::Sample(reader,g_bossProfile);
  d.ui=context::SampleUi(reader,g_bossProfile);
  d.foreground=ReadForegroundWindow();
  d.focused=d.foreground.focused;
  d.cursor=CursorVisibleDiagnostic();
 #ifdef SUPERJUMP_TESTING
+ }
  if(g_testForeground>=0)d.focused=g_testForeground!=0;
 #endif
  const auto menuOwner=g_menuOwner.Load();
@@ -374,15 +391,17 @@ static GuardDecision EvaluateBoostEligibility() {
  constexpr bool verifyMovement=true;
 #endif
  const bool motionAllowed=!verifyMovement ||
-    (menu60::LocomotionReady(reader,g_bossProfile.base,menuOwner) &&
-     menu60::DeltaReady(reader,g_bossProfile.base,menuOwner,true));
- const bool context_allowed=g_enabled&&motionAllowed&&MenuAllowsBoost(reader)&&!context::BlocksBoost(d.ui,d.encounter,d.focused,d.cursor);
+    classic::BoostMovementReady(reader,g_bossProfile,menuOwner,FreedomFlyerModule());
+ const bool menuAllowed=motionAllowed && MenuAllowsBoost(reader);
+ const bool context_allowed=g_enabled && menuAllowed && !context::BlocksBoost(d.ui,d.encounter,d.focused,d.cursor);
  bool traversalValid=g_traversalProfileValid;
  if(g_nativeMovementChecksReady){
-  menu60::TraversalView view{reader,reader,g_bossProfile.base+menu60::kStepper,menuOwner};
-  traversalValid=traversalValid &&
-      traversal::native::Validate({&view,menu60::TraversalView::Read},g_bossProfile.base);
+  traversalValid=traversalValid && classic::TraversalReady(reader,g_bossProfile,menuOwner,menu60::PrivateExecutable,
+                                                  classic::AngelsAndDemonsModule());
  }
+#ifdef SUPERJUMP_TESTING
+ if(!g_fixtureSample)
+#endif
  d.native=traversal::Sample(reader,g_bossProfile,traversalValid);
  const bool coherent=d.native.valid&&d.native.root==d.encounter.world_root&&d.native.context==d.encounter.context&&d.native.actor==d.encounter.player&&d.native.uid==d.encounter.player_uid;
  const uintptr_t currentBody=d.native.valid&&coherent?d.native.frame_body:0;
@@ -390,12 +409,21 @@ static GuardDecision EvaluateBoostEligibility() {
  // A valid newly grounded actor still cancels every request from the old
  // actor/context. Fresh eligibility and request ownership are separate.
  if(d.native.valid&&g_traversalEpoch.actor&&!traversal::SameIdentity(g_traversalEpoch,d.native)){
-  InterlockedExchange(reinterpret_cast<volatile LONG*>(&g_boostRemaining),0);InterlockedIncrement(&g_cancelGeneration);g_traversalEpoch={};memset((void*)&g_lastDelta,0,sizeof(g_lastDelta));g_deltaBody=0;g_deltaGeneration=0;
+  StopDelivery("actor-change");InterlockedIncrement(&g_cancelGeneration);g_traversalEpoch={};memset((void*)&g_lastDelta,0,sizeof(g_lastDelta));g_deltaBody=0;g_deltaGeneration=0;
  }
  d.blocked=!traversal::Allows(g_traversalEpoch,d.native,context_allowed&&coherent);
  if(InterlockedCompareExchange(&g_epochInvalidateRequested,0,0)||generation!=InterlockedCompareExchange(&g_cancelGeneration,0,0)){d.blocked=true;g_traversalEpoch={};}
+ d.reason=!d.blocked?"ready":!g_enabled?"disabled":!d.focused?"focus":
+    !motionAllowed?"movement":!menuAllowed?"flight-or-menu":
+    d.ui.state!=context::UiState::Gameplay?"ui":boss::BlocksBoost(d.encounter)?"encounter":
+    !traversalValid?"traversal-owner":!d.native.valid?"traversal":
+    !coherent || d.ui.world_root!=d.encounter.world_root?"identity":
+    d.native.lane0!=7 || d.native.lane1!=7?"axiom":
+    generation!=InterlockedCompareExchange(&g_cancelGeneration,0,0)?"invalidated":"await-ground";
  InterlockedExchange(&g_contextBlocked,d.blocked?1:0);
- if(d.blocked){InterlockedExchange(reinterpret_cast<volatile LONG*>(&g_boostRemaining),0);InterlockedIncrement(&g_cancelGeneration);}
+ if(d.blocked){g_lastBlock.store(d.reason,std::memory_order_release);StopDelivery(d.reason);InterlockedIncrement(&g_cancelGeneration);}
+ // Do not let a delayed or interrupted airborne request survive a landing.
+ if(!d.blocked && g_queuedAirOnly && d.native.grounded) StopDelivery("landed");
  return d;
 }
 static void ConsumeBoostFrame(float* delta,uintptr_t nativeBody,uintptr_t nativeDestination) {
@@ -404,22 +432,43 @@ static void ConsumeBoostFrame(float* delta,uintptr_t nativeBody,uintptr_t native
  // before touching the potentially changing client roster.
  if(!nativeBody||nativeBody!=g_currentFrameBody.load(std::memory_order_acquire)||
     nativeDestination!=nativeBody+0x90){SetLastError(savedLastError);return;}
- // Physics never waits for worker sampling. Contention cancels the queued
- // request and asks the lock owner to invalidate its epoch before reuse.
+ // The current sampler owns validation. A skipped observation cannot
+ // change a player's epoch or supply a delta. Never wait on physics.
  if(!TryAcquireSRWLockExclusive(&g_eligibilityLock)){
   if(nativeBody!=g_currentFrameBody.load()||nativeDestination!=nativeBody+0x90){SetLastError(savedLastError);return;}
+  // A busy sampler is not evidence of ineligibility. Do not touch the
+  // destination, advance the request, extend its deadline or wait here.
+  // The next available frame has to validate the entire contract again.
+  if(g_enabled.load(std::memory_order_acquire) && GameHasForeground()) {
+   if(FramesLeft()>0) g_deferredFrames.fetch_add(1,std::memory_order_relaxed);
+   else g_observationOverlaps.fetch_add(1,std::memory_order_relaxed);
+   SetLastError(savedLastError);return;
+  }
+  g_lastBlock.store("disabled-or-focus",std::memory_order_release);
+  g_deliveryOverlaps.fetch_add(1,std::memory_order_relaxed);
+  StopDelivery("disabled-or-focus");
   InterlockedExchange(&g_epochInvalidateRequested,1);
   InterlockedExchange(&g_contextBlocked,1);
-  InterlockedExchange(reinterpret_cast<volatile LONG*>(&g_boostRemaining),0);
   InterlockedIncrement(&g_cancelGeneration);SetLastError(savedLastError);return;
  }
  const auto decision=EvaluateBoostEligibility();
  if(!decision.native.valid||nativeBody!=decision.native.frame_body||nativeDestination!=nativeBody+0x90){ReleaseSRWLockExclusive(&g_eligibilityLock);SetLastError(savedLastError);return;}
+ // A blocked sample belongs to the revoked context, even if the
+ // cancellation counter was already advanced while evaluating it.
+ if (decision.blocked) {
+  g_deltaBody=0;g_deltaAt=0;
+  ReleaseSRWLockExclusive(&g_eligibilityLock);SetLastError(savedLastError);return;
+ }
  // Publish only the authoritative player's original (pre-boost) frame.
- memcpy((void*)&g_lastDelta,delta,sizeof(g_lastDelta));g_deltaBody=nativeBody;g_deltaGeneration=InterlockedCompareExchange(&g_cancelGeneration,0,0);
- const bool owned=g_queuedGeneration==InterlockedCompareExchange(&g_cancelGeneration,0,0)&&superjump::traversal::SameIdentity(g_queuedEpoch,decision.native);
- if(!decision.blocked&&g_boostRemaining>0&&!owned){InterlockedExchange(reinterpret_cast<volatile LONG*>(&g_boostRemaining),0);InterlockedIncrement(&g_cancelGeneration);}
- if(!decision.blocked&&owned&&g_boostRemaining>0){
+ memcpy((void*)&g_lastDelta,delta,sizeof(g_lastDelta));g_deltaBody=nativeBody;g_deltaAt=GetTickCount64();g_deltaGeneration=InterlockedCompareExchange(&g_cancelGeneration,0,0);
+ if(FramesLeft()>0) {
+  const bool expired=GetTickCount64()>g_nextDeadline;
+  const bool owned=g_queuedGeneration==InterlockedCompareExchange(&g_cancelGeneration,0,0)
+      && superjump::traversal::SameIdentity(g_queuedEpoch,decision.native);
+  if(expired || !owned) {
+   StopDelivery(expired?"frame-timeout":"request-owner");
+   ReleaseSRWLockExclusive(&g_eligibilityLock);SetLastError(savedLastError);return;
+  }
   superjump::boss::Reader reader{nullptr,ReadBossMemory};
 #ifdef SUPERJUMP_TESTING
   if(g_testGuardReader.read)reader=g_testGuardReader;
@@ -429,44 +478,125 @@ static void ConsumeBoostFrame(float* delta,uintptr_t nativeBody,uintptr_t native
 #else
   constexpr bool verifyWriter=true;
 #endif
-  if (!MenuAllowsBoost(reader) || (verifyWriter &&
-        !superjump::menu60::DeltaReady(reader,g_bossProfile.base,g_menuOwner.Load(),true))) {
-   InterlockedExchange(reinterpret_cast<volatile LONG*>(&g_boostRemaining),0);
+  if (!MotionOwned() || !MenuAllowsBoost(reader) || (verifyWriter &&
+        !superjump::classic::BoostMovementReady(reader,g_bossProfile,g_menuOwner.Load(),FreedomFlyerModule()))) {
+   StopDelivery("writer-changed");
    InterlockedIncrement(&g_cancelGeneration);
    g_traversalEpoch={};
    ReleaseSRWLockExclusive(&g_eligibilityLock);
    SetLastError(savedLastError);
    return;
   }
-  // Atomic claim orders this frame against a concurrent fail-closed cancel.
-  if(InterlockedDecrement(reinterpret_cast<volatile LONG*>(&g_boostRemaining))>=0){const uint32_t bits=g_boostYBits;memcpy(delta+1,&bits,sizeof(bits));}
-  else InterlockedExchange(reinterpret_cast<volatile LONG*>(&g_boostRemaining),0);
+  const bool eligible=g_enabled.load(std::memory_order_acquire) && GameHasForeground() &&
+      MotionOwned() &&
+      g_queuedGeneration==InterlockedCompareExchange(&g_cancelGeneration,0,0) &&
+      !InterlockedCompareExchange(&g_epochInvalidateRequested,0,0);
+  const auto now=GetTickCount64();
+  if(!eligible || now>g_nextDeadline) {
+   StopDelivery(!eligible?"focus-or-ownership":"frame-timeout");
+  } else {
+   // A concurrent loss of focus can still revoke this claim. Never apply
+   // accumulated offsets in a single callback or touch any other vector lane.
+   const LONG left=FramesLeft();
+   if(left>0 && InterlockedCompareExchange(&g_boostRemaining,left-1,left)==left) {
+    const uint32_t bits=g_boostYBits.load();
+    memcpy(delta+1,&bits,sizeof(bits));
+    g_lastAppliedBits.store(bits);
+    g_delivered.fetch_add(1,std::memory_order_release);
+    g_nextDeadline=now+kFrameWaitMs;
+   }
+  }
  }
  ReleaseSRWLockExclusive(&g_eligibilityLock);
  SetLastError(savedLastError);
 }
-static Vec4f ReadPlayerDelta(LONG generation) {
- Vec4f result{};AcquireSRWLockExclusive(&g_eligibilityLock);
- if(g_deltaBody&&g_deltaBody==g_currentFrameBody.load()&&g_deltaGeneration==generation)memcpy(&result,(const void*)&g_lastDelta,sizeof(result));
- ReleaseSRWLockExclusive(&g_eligibilityLock);return result;
+struct JumpSample {
+    LONG generation=0;
+    Vec4f delta{};
+    bool deltaValid=false;
+    ULONGLONG ageMs=0;
+    bool valid=false, grounded=false;
+    bool Airborne() const {return valid && !grounded;}
+};
+// The ground sample is the same repeated, owned traversal read that passed
+// eligibility. Vertical speed can be zero at the apex or absent on a skipped
+// observation. It cannot prove either contact or loss of contact.
+static JumpSample SampleJumpLocked(const GuardDecision& d) {
+    JumpSample s{};
+    s.generation=InterlockedCompareExchange(&g_cancelGeneration,0,0);
+    const auto body=g_currentFrameBody.load();
+    s.valid=!d.blocked && d.native.valid && body && d.native.frame_body==body &&
+        g_traversalEpoch.ready && superjump::traversal::SameIdentity(g_traversalEpoch,d.native) &&
+        !InterlockedCompareExchange(&g_epochInvalidateRequested,0,0);
+    s.grounded=d.native.grounded;
+    if(g_deltaBody && g_deltaBody==body && g_deltaGeneration==s.generation) {
+        s.ageMs=GetTickCount64()-g_deltaAt;
+        s.deltaValid=s.ageMs<=100;
+        if(s.deltaValid) memcpy(&s.delta,(const void*)&g_lastDelta,sizeof(s.delta));
+    }
+    return s;
 }
-static bool QueueBoost(LONG expectedGeneration=InterlockedCompareExchange(&g_cancelGeneration,0,0)) {
- AcquireSRWLockExclusive(&g_eligibilityLock);
- const auto decision=EvaluateBoostEligibility();
- bool queued=!decision.blocked&&expectedGeneration==InterlockedCompareExchange(&g_cancelGeneration,0,0);
- if(queued){
-  g_queuedEpoch=g_traversalEpoch;g_queuedGeneration=expectedGeneration;
-  uint32_t strengthBits=0;memcpy(&strengthBits,&g_boostY,sizeof(g_boostY));g_boostYBits.store(strengthBits);InterlockedExchange(reinterpret_cast<volatile LONG*>(&g_boostRemaining),g_boostFrames);
-  if(InterlockedCompareExchange(&g_epochInvalidateRequested,0,0)||expectedGeneration!=InterlockedCompareExchange(&g_cancelGeneration,0,0)){InterlockedExchange(reinterpret_cast<volatile LONG*>(&g_boostRemaining),0);queued=false;}
- }
- ReleaseSRWLockExclusive(&g_eligibilityLock);return queued;
+static bool QueueBoost(LONG expectedGeneration,bool requireAir,const char* trigger="fixture") {
+    AcquireSRWLockExclusive(&g_eligibilityLock);
+    const auto decision=EvaluateBoostEligibility();
+    const auto jump=SampleJumpLocked(decision);
+    bool queued=MotionOwned() && std::isfinite(g_boostY) && g_boostY>0 && jump.valid &&
+         (!requireAir || jump.Airborne()) &&
+        expectedGeneration==jump.generation && g_boostFrames>0 && !g_report.requested && FramesLeft()==0;
+    if(queued) {
+        g_queuedEpoch=g_traversalEpoch;
+        g_queuedGeneration=expectedGeneration;
+        g_queuedAirOnly=requireAir;
+        const auto now=GetTickCount64();
+        g_nextDeadline=now+kFrameWaitMs;
+        g_boostYBits.store(std::bit_cast<uint32_t>(g_boostY));
+        g_stopReason.store("pending");
+        const auto deferred=g_deferredFrames.load();
+        InterlockedExchange(&g_boostRemaining,g_boostFrames);
+        if(InterlockedCompareExchange(&g_epochInvalidateRequested,0,0) ||
+           expectedGeneration!=InterlockedCompareExchange(&g_cancelGeneration,0,0)) {
+            StopDelivery("queue-invalidated");
+            queued=false;
+        } else {
+            g_report={g_report.id+1,static_cast<unsigned>(g_boostFrames),g_delivered.load(),deferred,now,trigger};
+        }
+    }
+    ReleaseSRWLockExclusive(&g_eligibilityLock);
+    if (queued) LogFmt("FIRE queued id=%u trigger=%s frames=%u boost_y=%.3f producer=MotionBranch",
+                       g_report.id,trigger,g_report.requested,g_boostY);
+    return queued;
 }
 
-static bool RefreshBoostContext(bool forceDiagnostic=false) {
+// Worker drains one report before accepting another request. The callback
+// never logs and never waits on this lock.
+static void ReportDelivery() {
+    if(!g_report.requested) return;
+    AcquireSRWLockExclusive(&g_eligibilityLock);
+    const auto now=GetTickCount64();
+    if(now>g_nextDeadline) StopDelivery("frame-timeout");
+    if(FramesLeft()>0) {
+        ReleaseSRWLockExclusive(&g_eligibilityLock);
+        return;
+    }
+    const auto report=g_report;
+    const unsigned applied=g_delivered.load(std::memory_order_acquire)-report.deliveredStart;
+    const unsigned deferred=g_deferredFrames.load()-report.deferredStart;
+    const bool complete=applied==report.requested;
+    const auto reason=complete?"complete":g_stopReason.load();
+    g_report.requested=0;
+    g_queuedAirOnly=false;
+    ReleaseSRWLockExclusive(&g_eligibilityLock);
+    LogFmt("delivery id=%u applied=%u/%u deferred=%u elapsed_ms=%llu reason=%s trigger=%s",
+           report.id,applied,report.requested,deferred,now-report.start,reason,report.trigger);
+}
+
+static bool RefreshBoostContext(bool forceDiagnostic=false, const char** why=nullptr, JumpSample* sample=nullptr) {
     using namespace superjump;
     AcquireSRWLockExclusive(&g_eligibilityLock);
     const auto decision=EvaluateBoostEligibility();
+    if(sample) *sample=SampleJumpLocked(decision);
     ReleaseSRWLockExclusive(&g_eligibilityLock);
+    if(why) *why=decision.reason;
     const auto& encounter=decision.encounter;const auto& ui=decision.ui;const auto& foreground=decision.foreground;
     const bool focused=decision.focused,cursor=decision.cursor,blocked=decision.blocked;
     static uint32_t nativeMessages=0;static uintptr_t lastNativeActor=0;static unsigned lastNativeCode=~0U;
@@ -511,33 +641,184 @@ static bool RefreshBoostContext(bool forceDiagnostic=false) {
     return blocked;
 }
 
+static bool AdvancePressPair(superjump::PendingActivation& activation,const JumpSample& jump,
+    DWORD now,DWORD airborneMs,bool jumpDown,bool jumpEdge,bool axiomSuppressJumpEdge,
+    bool interactionUi,const char* blockReason,DWORD& doubleJumpCooldownUntil,
+    DWORD& lastUiSuppressLogMs,DWORD& lastAirborneSuppressLogMs) {
+    if (!jump.valid) {superjump::CancelPendingActivation(activation);return false;}
+    auto& lastJumpPressMs=activation.lastPress;
+    auto& doubleJumpArmed=activation.armed;
+    auto& doubleJumpPendingAt=activation.pendingAt;
+    auto& doubleJumpPending=activation.pending;
+    const auto cancellation=jump.generation;
+    const auto playerDelta=jump.delta;
+    const auto airborneNow=jump.Airborne();
+    bool triggered=false;
+    if (interactionUi && (jumpDown || doubleJumpArmed || doubleJumpPending)) {
+        lastJumpPressMs = 0;
+        doubleJumpArmed = false;
+        doubleJumpPending = false;
+        if (now - lastUiSuppressLogMs > 1000) {
+            LogFmt("suppressed input double-jump reason=%s",blockReason);
+            lastUiSuppressLogMs = now;
+        }
+    } else if (jumpEdge && !axiomSuppressJumpEdge && !doubleJumpPending) {
+        int windowMs = g_doubleJumpWindowMs < 0 ? 0 : g_doubleJumpWindowMs;
+        bool inCooldown = (int32_t)(doubleJumpCooldownUntil - now) > 0;
+        bool secondPress = !inCooldown &&
+            doubleJumpArmed &&
+            lastJumpPressMs != 0 &&
+            (int32_t)(now - lastJumpPressMs) <= windowMs;
+        if (inCooldown) return false;
+        if (secondPress) {
+            if (g_requireAirborneSecondPress && !airborneNow) {
+                lastJumpPressMs = 0;
+                doubleJumpArmed = false;
+                doubleJumpPending = false;
+                if (g_inputDiagnostics)
+                    LogFmt("suppressed input double-jump reason=grounded native_grounded=%d dy=%.4f",
+                           int(jump.grounded),playerDelta.y);
+            } else {
+                doubleJumpPending = true;
+                doubleJumpPendingAt = now + (DWORD)(g_doubleJumpFireDelayMs < 0 ? 0 : g_doubleJumpFireDelayMs);
+                lastJumpPressMs = 0;
+                doubleJumpArmed = false;
+                LogFmt("input double-jump second press detected (dy=%.4f airborneMs=%lu)",
+                       playerDelta.y, (unsigned long)airborneMs);
+            }
+        } else {
+            DWORD grace = (DWORD)(g_firstPressAirborneGraceMs < 0 ? 0 : g_firstPressAirborneGraceMs);
+            bool alreadyAirborne = airborneNow && airborneMs > grace;
+            if (g_requireGroundedFirstPress && alreadyAirborne) {
+                lastJumpPressMs = 0;
+                doubleJumpArmed = false;
+                doubleJumpPending = false;
+                if (now - lastAirborneSuppressLogMs > 1000) {
+                    LogFmt("suppressed input double-jump arm - first press already airborne/gliding (dy=%.4f airborneMs=%lu)",
+                           playerDelta.y, (unsigned long)airborneMs);
+                    lastAirborneSuppressLogMs = now;
+                }
+            } else {
+                lastJumpPressMs = now;
+                doubleJumpArmed = true;
+                if (g_inputDiagnostics) {
+                    LogFmt("input double-jump armed (dy=%.4f airborneMs=%lu generation=%ld skipped_observations=%u cancelled_overlaps=%u)",
+                           playerDelta.y, (unsigned long)airborneMs, cancellation,
+                           g_observationOverlaps.load(),g_deliveryOverlaps.load());
+                }
+            }
+        }
+    }
+    if(doubleJumpPending && g_requireAirborneSecondPress && !airborneNow) {
+        doubleJumpPending=false;
+        if(g_inputDiagnostics) Log("cancelled input double-jump reason=landed-before-queue");
+    }
+    if (doubleJumpPending && (int32_t)(now - doubleJumpPendingAt) >= 0) {
+        triggered = true;
+        doubleJumpPending = false;
+        doubleJumpCooldownUntil = now + (DWORD)(g_doubleJumpCooldownMs < 0 ? 0 : g_doubleJumpCooldownMs);
+    }
+    if (lastJumpPressMs != 0 &&
+        (int32_t)(now - lastJumpPressMs) > (int32_t)(g_doubleJumpWindowMs < 0 ? 0 : g_doubleJumpWindowMs)) {
+        if (g_inputDiagnostics) {
+            LogFmt("input double-jump arm expired after %lu ms",
+                   (unsigned long)(now - lastJumpPressMs));
+        }
+        lastJumpPressMs = 0;
+        doubleJumpArmed = false;
+    }
+    return triggered;
+}
+
 static void ModThread() {
-    Sleep(static_cast<DWORD>((std::max)(g_initDelayMs,0)));
+    g_workerStart=GetTickCount64();
+    char path[MAX_PATH]={};
+    const auto pathSize = GetModuleFileNameA(g_ownModule, path, MAX_PATH);
+    if (!pathSize || pathSize >= MAX_PATH) return;
+    std::string dir(path);
+    dir = dir.substr(0, dir.find_last_of("\\/")+1);
+    g_iniPath = dir + "SuperJump_DoubleJump.ini";
+    g_log.open(dir + "SuperJump_DoubleJump.log");
+    Log("Super Jump Double Jump 1.5.98.4 loaded");
+    LogFmt("standalone worker pid=%lu",GetCurrentProcessId());
+    StartupStage("ini");
+    LoadConfig();
+    const int waitMs=IniInt("ChainYieldMs",45000);
+    const int probeMs=IniInt("ChainProbeMs",100);
+    StartupStage("host-and-lease");
     const superjump::boss::Reader reader{nullptr,ReadBossMemory};
     const auto base=reinterpret_cast<uintptr_t>(GetGameBase());
-    g_bossProfile=superjump::boss::ValidateProfile(reader,base);
-    g_traversalProfileValid=g_bossProfile.valid;
-    if (!g_bossProfile.valid || IsFreedomFlyerLoaded()) {
-        Log("ERROR: native profile or Freedom Flyer compatibility check refused motion setup");
+    if (!AcquireVariantLease() || GetModuleHandleW(L"SJNativeMotionTrace.asi")) {
+        Log("Disabled: another Super Jump variant or trace owns the process");
         return;
+    }
+    StartupStage("discovery");
+    const auto locate=[&] {
+        return reinterpret_cast<uint8_t*>(superjump::motion::LocateProducer(reader,base,
+            [base](uintptr_t address,size_t bytes) {
+                return superjump::host::IsGameCode(reinterpret_cast<HMODULE>(base),address,bytes);
+            }));
+    };
+    if (!base || !superjump::startup::ResolveBeforeDelay(g_initDelayMs,
+        []{return GetTickCount64();},[](unsigned ms){Sleep(ms);},
+        [&]{g_hookSite=locate();return g_hookSite!=nullptr;},
+        [](std::uint64_t configured,std::uint64_t discovery,unsigned remaining) {
+            LogFmt("startup stage=delay configured_ms=%llu discovery_ms=%llu remaining_ms=%u worker_ms=%llu",
+                configured,discovery,remaining,GetTickCount64()-g_workerStart);
+        })) {
+        Log("ERROR: the native motion producer is missing or ambiguous"); return;
+    }
+    StartupStage("profile");
+    g_bossProfile=superjump::boss::ValidateProfile(reader,base);
+    if (!g_bossProfile.valid || (!g_bossProfile.current_layout && FreedomFlyerModule()) ||
+        GetModuleHandleW(L"SJNativeMotionTrace.asi")) {
+        Log("ERROR: native profile, trace or Freedom Flyer compatibility check refused motion setup"); return;
     }
     g_nativeMovementChecksReady=true;
-    PollMenuOwner();
-    // A stock pair is valid when the Menu's movement module is unavailable.
-    // An in-progress Menu publication may settle to an owned pair or stock.
-    const auto deadline=GetTickCount64()+15000;
-    while (!superjump::menu60::LocomotionReady(reader,base,g_menuOwner.Load())) {
-        if (g_menuOwner.Load().module==1 || GetTickCount64()>=deadline) {
-            Log("ERROR: Menu locomotion detour did not verify; motion producer untouched");
-            return;
-        }
-        Sleep(25);
-    }
-    g_hookSite=reinterpret_cast<uint8_t*>(g_bossProfile.base+MOTION_PRODUCER_RVA+sizeof(MOTION_PRODUCER));
-    if (!InstallHook()) {
-        Log("ERROR: native motion contract or SafetyHook setup refused");
+    // DesertLink can publish the movement pair well after the ASI worker starts.
+    namespace chain=superjump::classic;
+    const auto probe=[&] {
+        PollMenuOwner();
+        return chain::MovementStage(reader,g_bossProfile,g_menuOwner.Load(),
+                                    chain::AngelsAndDemonsModule(),FreedomFlyerModule());
+    };
+    const auto report=[&](chain::StartupStage stage,std::uint64_t elapsed,std::uint64_t budget,
+                          std::uint64_t period,bool done) {
+        const auto owner=g_menuOwner.Load();
+        const auto v=chain::ObserveStartup(reader,base,owner);
+        LogFmt("movement startup result=%s stage=%s elapsed_ms=%llu wait_ms=%llu poll_ms=%llu "
+               "menu=%d angels=%d ready_flags=%u/%u targets_match=%d stock=%d/%d",
+               stage==chain::StartupStage::Ready?"verified":done?"refused":"waiting",
+               chain::StageName(stage),elapsed,budget,period,owner?1:0,
+               chain::AngelsAndDemonsModule()?1:0,v.locomotion,v.stepper,v.targets,
+               v.stockLocomotion,v.stockStepper);
+    };
+    StartupStage("movement");
+    if (!chain::AwaitMovement(waitMs,probeMs,
+                              []{return GetTickCount64();},[](unsigned ms){Sleep(ms);},probe,report)) {
+        constexpr auto reason="Movement provider validation failed at startup. Motion producer untouched";
+        Log(reason);
         return;
     }
+    g_traversalProfileValid=true;
+    if (g_bossProfile.current_layout && superjump::angels::Verify(
+            reader,base+superjump::current_game::kLocomotion,base+superjump::current_game::kStepper,
+            g_menuOwner.Load(),superjump::classic::AngelsAndDemonsModule(),false))
+        Log("Shared DLMM and Angels and Demons movement verified");
+    StartupStage("hook");
+    const auto expected=ObserveOwners();
+    const auto again=superjump::boss::ValidateProfile(reader,base);
+    if (!again.valid || again.current_layout!=g_bossProfile.current_layout ||
+        locate()!=g_hookSite || probe()!=chain::StartupStage::Ready ||
+        expected!=ObserveOwners() || !InstallHook()) {
+        Log("ERROR: native motion owner or producer contract changed, inactive"); return;
+    }
+    g_ready.store(true,std::memory_order_release);
+    StartupStage("ready");
+    Log("standalone motion active, verified eligibility required per frame");
+    auto providers=expected;
+    ULONGLONG audit=GetTickCount64()+1000;
+    unsigned delivered=0;
     bool inputRequiresNeutral=true;
     bool  prevKbDown    = false;
     bool  prevXiDown    = false;
@@ -557,24 +838,51 @@ static void ModThread() {
     auto& doubleJumpPending=activation.pending;
     DWORD airborneSinceMs = 0;
     DWORD lastUiSuppressLogMs = 0;
+    unsigned resetDiagnostics=0;
+    const char* blockReason="startup";
     DWORD lastAirborneSuppressLogMs = 0;
     DWORD lastGameImpulseLogMs = 0;
     auto& gameDoubleJumpState=activation.game;
     superjump::AxiomGuardState axiomGuardState{};
     DWORD lastIni       = GetTickCount();
     LONG seenCancellation=InterlockedCompareExchange(&g_cancelGeneration,0,0);
+    int previousMode=g_triggerMode;
 
     while (true) {
+        if (GetTickCount64()>=audit) {
+            if (!MotionOwned() || GetModuleHandleW(L"SJNativeMotionTrace.asi") ||
+                (g_bossProfile.current_layout && !superjump::current_game::VerifyBoss(reader,base))) {
+                g_ready.store(false,std::memory_order_release);
+                StopDelivery("ownership-change");
+                ReportDelivery();
+                Log("standalone disabled after ownership change");
+                return;
+            }
+            auto count=g_delivered.load(std::memory_order_acquire);
+            if (delivered!=count) {delivered=count;LogFmt("standalone boost frames applied=%u last_boost_y=%.3f",count,std::bit_cast<float>(g_lastAppliedBits.load()));}
+            audit=GetTickCount64()+1000;
+        }
         Sleep(16);
+        ReportDelivery();
         PollMenuOwner();
+        const auto observed=ObserveOwners();
+        if (observed!=providers) {
+            providers=observed;
+            InterlockedExchange(&g_epochInvalidateRequested,1);
+            InterlockedIncrement(&g_cancelGeneration);
+            StopDelivery("movement-provider-change");
+        }
         DWORD now = GetTickCount();
         if (now - lastIni > 1000) { lastIni = now; LoadConfig(); }
-        if (!g_enabled || !GameHasForeground()) {
+        const bool modeChanged=previousMode!=g_triggerMode;
+        previousMode=g_triggerMode;
+        if (modeChanged || !g_enabled || !GameHasForeground()) {
             inputRequiresNeutral=true;
             InterlockedExchange(&g_epochInvalidateRequested,1);
             InterlockedIncrement(&g_cancelGeneration);
             InterlockedExchange(&g_contextBlocked,1);
-            InterlockedExchange(reinterpret_cast<volatile LONG*>(&g_boostRemaining),0);
+            StopDelivery("focus-mode-or-disabled");
+            airborneSinceMs=0;
             prevKbDown = false;
             prevXiDown = false;
             xiConsumed = false;
@@ -598,39 +906,61 @@ static void ModThread() {
         // SuperJump uses TWO keyboard modifiers (Shift + C) + key (Space).
         // cdinput::Hotkey only models one kb modifier, so we hand-compose
         // the kb leg and OR with cdinput's XInput leg.
-        bool kbLeg = cdinput::KbDown(g_hotkeyKey)
+        const bool chord=superjump::ShouldEvaluateChordTrigger(g_triggerMode);
+        const bool inputJump=g_triggerMode==1;
+        const bool keyboardJumpDown=inputJump && g_jumpKey && cdinput::KbDown(g_jumpKey);
+        bool kbLeg = chord && cdinput::KbDown(g_hotkeyKey)
                      && (g_hotkeyMod  == 0 || cdinput::KbDown(g_hotkeyMod))
                      && (g_hotkeyMod2 == 0 || cdinput::KbDown(g_hotkeyMod2));
         uint8_t xiConnectedMask = 0;
         uint8_t xiProviderMask = 0;
-        uint16_t xiButtons = cdinput::XInputButtons(
-            &xiConnectedMask, &xiProviderMask);
+        const bool needController=(chord && g_xiBtn) ||
+            (inputJump && (g_xiJumpBtn || (g_axiomGuardEnabled && g_xiAxiomButton)));
+        const uint16_t xiButtons = needController ?
+            cdinput::XInputButtons(&xiConnectedMask, &xiProviderMask) : 0;
+        const bool controllerJumpDown=inputJump && g_xiJumpBtn &&
+            (xiButtons & g_xiJumpBtn)==g_xiJumpBtn;
+        const bool jumpDown=keyboardJumpDown || controllerJumpDown;
         uint16_t xiComboMask = (uint16_t)(g_xiBtn | g_xiMod);
         uint16_t xiMenuMask = (uint16_t)(0x000F | 0x0030 | 0x00C0 | 0xE000 | 0x0200);
-        bool xiLeg = g_xiBtn != 0 && xiComboMask != 0 &&
+        bool xiLeg = chord && g_xiBtn != 0 && xiComboMask != 0 &&
                      (xiButtons & xiComboMask) == xiComboMask;
-        if (!GameHasForeground()) {
+        const bool controllerChanged=xiConnectedMask!=prevXiConnectedMask || xiProviderMask!=prevXiProviderMask;
+        if (!GameHasForeground() || (!inputRequiresNeutral && controllerChanged)) {
             inputRequiresNeutral=true;
+            superjump::CancelPendingActivation(activation);
+            superjump::ResetAxiomGuard(axiomGuardState);
+            InterlockedExchange(&g_epochInvalidateRequested,1);
+            InterlockedExchange(&g_contextBlocked,1);
+            InterlockedIncrement(&g_cancelGeneration);
+            StopDelivery("focus-mode-or-disabled");
+            airborneSinceMs=0;
             continue;
         }
         if (inputRequiresNeutral) {
-            const bool jumpHeld=cdinput::KbDown(g_jumpKey) ||
-                (g_xiJumpBtn && (xiButtons&g_xiJumpBtn)==g_xiJumpBtn);
-            if (kbLeg || xiLeg || jumpHeld || !GameHasForeground()) continue;
+            if (kbLeg || xiLeg || jumpDown || !GameHasForeground()) continue;
             inputRequiresNeutral=false;
             prevXiButtons=xiButtons;
             prevXiConnectedMask=xiConnectedMask;
             prevXiProviderMask=xiProviderMask;
         }
-        const bool prohibitedContext=RefreshBoostContext();
-        const LONG cancellation=InterlockedCompareExchange(&g_cancelGeneration,0,0);
+        JumpSample jump{};
+        const bool prohibitedContext=RefreshBoostContext(false,&blockReason,&jump) || !jump.valid;
+        const LONG cancellation=jump.generation;
         if(prohibitedContext||cancellation!=seenCancellation){
+            airborneSinceMs=0;
+            if(g_inputDiagnostics && (activation.armed || activation.pending) && resetDiagnostics<64) {
+                ++resetDiagnostics;
+                LogFmt("input pair reset reason=%s age_ms=%lu pending=%d generation=%ld->%ld skipped_observations=%u cancelled_overlaps=%u",
+                    prohibitedContext?blockReason:g_lastBlock.load(std::memory_order_acquire),activation.lastPress?now-activation.lastPress:0,
+                    int(activation.pending),seenCancellation,cancellation,g_observationOverlaps.load(),g_deliveryOverlaps.load());
+            }
             superjump::CancelPendingActivation(activation);
-            prevKbDown=kbLeg;prevXiDown=xiLeg;prevJumpDown=cdinput::KbDown(g_jumpKey)||(g_xiJumpBtn!=0&&(xiButtons&g_xiJumpBtn)==g_xiJumpBtn);
+            prevKbDown=kbLeg;prevXiDown=xiLeg;prevJumpDown=jumpDown;
             xiConsumed=xiLeg;xiDownSince=now;superjump::ResetAxiomGuard(axiomGuardState);
             seenCancellation=cancellation;
         }
-        const Vec4f playerDelta=ReadPlayerDelta(cancellation);
+        const Vec4f playerDelta=jump.delta;
         bool interactionUi = prohibitedContext;
         bool controllerLockout = (int32_t)(xiLockoutUntil - now) > 0;
         bool otherControllerButtonPressed =
@@ -653,6 +983,7 @@ static void ModThread() {
         }
 
         if (g_triggerMode == 2) {
+            if(!jump.deltaValid || !std::isfinite(playerDelta.y)) {gameDoubleJumpState={};continue;}
             const uint32_t minIntervalMs = static_cast<uint32_t>(
                 g_gameDoubleJumpMinMs < 0 ? 0 : g_gameDoubleJumpMinMs);
             uint32_t maxIntervalMs = static_cast<uint32_t>(
@@ -705,18 +1036,14 @@ static void ModThread() {
                 break;
             }
         } else if (g_triggerMode == 1) {
-            float dyAbs = fabsf(playerDelta.y);
-            bool airborneNow = dyAbs >= g_airborneDeltaYMin;
+            const bool airborneNow=jump.Airborne();
+            const bool verticalMotion=jump.deltaValid && fabsf(playerDelta.y)>=g_airborneDeltaYMin;
             if (airborneNow) {
                 if (airborneSinceMs == 0) airborneSinceMs = now;
             } else {
                 airborneSinceMs = 0;
             }
             DWORD airborneMs = airborneSinceMs ? (now - airborneSinceMs) : 0;
-            bool keyboardJumpDown = g_jumpKey != 0 && cdinput::KbDown(g_jumpKey);
-            bool controllerJumpDown = g_xiJumpBtn != 0 &&
-                (xiButtons & g_xiJumpBtn) == g_xiJumpBtn;
-            bool jumpDown = keyboardJumpDown || controllerJumpDown;
             bool jumpEdge = jumpDown && !prevJumpDown;
             bool axiomSuppressJumpEdge = false;
             if (g_axiomGuardEnabled) {
@@ -812,84 +1139,20 @@ static void ModThread() {
             }
             if (jumpEdge && g_inputDiagnostics) {
                 DWORD armAge = lastJumpPressMs ? now - lastJumpPressMs : 0;
-                LogFmt("input: jump edge source=%s%s slots=0x%02X buttons=0x%04X dy=%.4f airborneMs=%lu armed=%d armAgeMs=%lu ui=%d axiomSuppressed=%d",
+                LogFmt("input: jump edge source=%s%s slots=0x%02X dy=%.4f airborneMs=%lu armed=%d armAgeMs=%lu ui=%d axiomSuppressed=%d native_grounded=%d sample_valid=%d delta_valid=%d delta_age_ms=%llu vertical_motion=%d threshold=%.4f",
                        keyboardJumpDown ? "keyboard" : "",
                        controllerJumpDown ? (keyboardJumpDown ? "+controller" : "controller") : "",
-                       (unsigned int)xiConnectedMask, (unsigned int)xiButtons,
+                       (unsigned int)xiConnectedMask,
                        playerDelta.y, (unsigned long)airborneMs,
                        doubleJumpArmed ? 1 : 0, (unsigned long)armAge,
                        interactionUi ? 1 : 0,
-                       axiomSuppressJumpEdge ? 1 : 0);
+                       axiomSuppressJumpEdge ? 1 : 0,int(jump.grounded),int(jump.valid),
+                       int(jump.deltaValid),jump.ageMs,int(verticalMotion),g_airborneDeltaYMin);
             }
-            if (interactionUi && (jumpDown || doubleJumpArmed || doubleJumpPending)) {
-                lastJumpPressMs = 0;
-                doubleJumpArmed = false;
-                doubleJumpPending = false;
-                if (now - lastUiSuppressLogMs > 1000) {
-                    Log("suppressed input double-jump - UI/context visible");
-                    lastUiSuppressLogMs = now;
-                }
-            } else if (jumpEdge && !axiomSuppressJumpEdge) {
-                int windowMs = g_doubleJumpWindowMs < 0 ? 0 : g_doubleJumpWindowMs;
-                bool inCooldown = (int32_t)(doubleJumpCooldownUntil - now) > 0;
-                bool secondPress = !inCooldown &&
-                    doubleJumpArmed &&
-                    lastJumpPressMs != 0 &&
-                    (int32_t)(now - lastJumpPressMs) <= windowMs;
-                if (secondPress) {
-                    if (g_requireAirborneSecondPress && !airborneNow) {
-                        lastJumpPressMs = 0;
-                        doubleJumpArmed = false;
-                        doubleJumpPending = false;
-                        if (now - lastAirborneSuppressLogMs > 1000) {
-                            LogFmt("suppressed input double-jump - second press not airborne/gameplay (dy=%.4f)", playerDelta.y);
-                            lastAirborneSuppressLogMs = now;
-                        }
-                    } else {
-                        doubleJumpPending = true;
-                        doubleJumpPendingAt = now + (DWORD)(g_doubleJumpFireDelayMs < 0 ? 0 : g_doubleJumpFireDelayMs);
-                        lastJumpPressMs = 0;
-                        doubleJumpArmed = false;
-                        LogFmt("input double-jump second press detected (dy=%.4f airborneMs=%lu)",
-                               playerDelta.y, (unsigned long)airborneMs);
-                    }
-                } else {
-                    DWORD grace = (DWORD)(g_firstPressAirborneGraceMs < 0 ? 0 : g_firstPressAirborneGraceMs);
-                    bool alreadyAirborne = airborneNow && airborneMs > grace;
-                    if (g_requireGroundedFirstPress && alreadyAirborne) {
-                        lastJumpPressMs = 0;
-                        doubleJumpArmed = false;
-                        doubleJumpPending = false;
-                        if (now - lastAirborneSuppressLogMs > 1000) {
-                            LogFmt("suppressed input double-jump arm - first press already airborne/gliding (dy=%.4f airborneMs=%lu)",
-                                   playerDelta.y, (unsigned long)airborneMs);
-                            lastAirborneSuppressLogMs = now;
-                        }
-                    } else {
-                        lastJumpPressMs = now;
-                        doubleJumpArmed = true;
-                        if (g_inputDiagnostics) {
-                            LogFmt("input double-jump armed (dy=%.4f airborneMs=%lu)",
-                                   playerDelta.y, (unsigned long)airborneMs);
-                        }
-                    }
-                }
-            }
-            if (doubleJumpPending && (int32_t)(now - doubleJumpPendingAt) >= 0) {
-                triggered = true;
-                triggerFromDoubleJump = true;
-                doubleJumpPending = false;
-                doubleJumpCooldownUntil = now + (DWORD)(g_doubleJumpCooldownMs < 0 ? 0 : g_doubleJumpCooldownMs);
-            }
-            if (lastJumpPressMs != 0 &&
-                (int32_t)(now - lastJumpPressMs) > (int32_t)(g_doubleJumpWindowMs < 0 ? 0 : g_doubleJumpWindowMs)) {
-                if (g_inputDiagnostics) {
-                    LogFmt("input double-jump arm expired after %lu ms",
-                           (unsigned long)(now - lastJumpPressMs));
-                }
-                lastJumpPressMs = 0;
-                doubleJumpArmed = false;
-            }
+            triggered=AdvancePressPair(activation,jump,now,airborneMs,jumpDown,jumpEdge,
+                axiomSuppressJumpEdge,interactionUi,blockReason,doubleJumpCooldownUntil,
+                lastUiSuppressLogMs,lastAirborneSuppressLogMs);
+            triggerFromDoubleJump=triggered;
             prevJumpDown = jumpDown;
         } else {
             triggered = kbLeg && !prevKbDown;
@@ -938,7 +1201,7 @@ static void ModThread() {
         prevXiConnectedMask = xiConnectedMask;
         prevXiProviderMask = xiProviderMask;
         if (controllerBlockedByUi) {
-            Log("suppressed controller trigger ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â interaction UI visible");
+            Log("suppressed controller trigger - interaction UI visible");
         }
         if (controllerBlockedBySession) {
             Log("suppressed controller trigger - interaction session active");
@@ -950,18 +1213,17 @@ static void ModThread() {
         }
         if (!triggered) continue;
 
-        // v1.4 stationary gate: use g_lastDelta from the motion hook (the engine's
-        // per-frame physics delta xyz, captured at the DELTA hook site).
+        // For the stationary gate use g_lastDelta from the motion hook (the engine's
+        // original per-frame physics vector before the conditional branch).
         // v1.3 tried to read velocity from [*g_playerStaticVA + 0xC0] but
         // *g_playerStaticVA is the top-of-chain static, NOT the physics body
-        // ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â the +0xC0 there is unrelated junk that reads ~1186.0f and
         // permanently suppresses the launch. Reverting to the cave delta,
         // which is what worked in v1.2 and earlier.
         if (g_requireStationary && !triggerFromDoubleJump) {
             float dx = playerDelta.x, dz = playerDelta.z;
             float mag = sqrtf(dx*dx + dz*dz);
-            if (mag > g_stationaryThresh) {
-                LogFmt("suppressed ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â moving (|ÃƒÅ½Ã¢â‚¬Â|=%.4f, thresh=%.4f)",
+            if (!jump.deltaValid || !std::isfinite(mag) || mag > g_stationaryThresh) {
+                LogFmt("suppressed movement (delta=%.4f, thresh=%.4f)",
                        mag, g_stationaryThresh);
                 continue;
             }
@@ -974,45 +1236,35 @@ static void ModThread() {
         }
 
         if (RefreshBoostContext(true)) continue;
-        if(!QueueBoost(cancellation))continue;
-        LogFmt("FIRE queued - boost=%.1f frames=%d producer=4603323 trigger=%s",
-               g_boostY, g_boostFrames, 
-               triggerFromDoubleJump ? "doublejump" : "chord");
+        ReportDelivery();
+        if(observed!=ObserveOwners() || !QueueBoost(cancellation,inputJump && g_requireAirborneSecondPress,triggerFromDoubleJump ? (inputJump?"input-doublejump":"native-doublejump") : "chord")) {
+            if(g_inputDiagnostics) Log("queue refused after eligibility or request change");
+            continue;
+        }
+
     }
 }
 
-BOOL APIENTRY DllMain(HMODULE hMod, DWORD reason, LPVOID) {
-    if (reason == DLL_PROCESS_ATTACH) {
-        DisableThreadLibraryCalls(hMod);
-        if (!IsCrimsonDesertProcess()) {
-            return TRUE;
-        }
-        if(!AcquireVariantLease())return TRUE;
-        g_ownModule=hMod;
-        if(!EnsureOwnPinned()){
-            if(g_variantMutex){CloseHandle(g_variantMutex);g_variantMutex=nullptr;}
-            g_ownModule=nullptr;return TRUE;
-        }
-        g_startedInGame = true;
-        char path[MAX_PATH]={};
-        GetModuleFileNameA(hMod, path, MAX_PATH);
-        std::string dir(path);
-        dir = dir.substr(0, dir.find_last_of("\\/")+1);
-        g_iniPath = dir + "SuperJump.ini";
-        g_log.open(dir + "SuperJump.log");
-        Log("v1.5.90 normal-double-d43-safetyhook loaded");
-        LoadConfig();
-        std::thread(ModThread).detach();
+static DWORD WINAPI StartWorker(void* module) {
+    g_ownModule=static_cast<HMODULE>(module);
+    if (!IsCrimsonDesertProcess() || !EnsureOwnPinned()) return 0;
+    g_startedInGame=true;
+    try { ModThread(); }
+    catch (...) {
+        g_ready.store(false,std::memory_order_release);
+        StopDelivery("worker-exception"); ReportDelivery();
+        Log("standalone worker disabled after exception");
     }
-    else if (reason == DLL_PROCESS_DETACH) {
-        // The hook, worker, and variant lease live until process exit.
-        if(!g_ownPinned.load(std::memory_order_acquire)&&g_variantMutex){CloseHandle(g_variantMutex);g_variantMutex=nullptr;}
-    }
+    return 0;
+}
 
+static bool in_game_process() noexcept {
+    return superjump::host::GameExecutable()!=nullptr;
+}
+BOOL APIENTRY DllMain(HMODULE module,DWORD reason,LPVOID) {
+    if (reason==DLL_PROCESS_ATTACH && in_game_process()) {
+        HANDLE worker=CreateThread(nullptr,0,StartWorker,module,0,nullptr);
+        if (worker) CloseHandle(worker);
+    }
     return TRUE;
 }
-
-
-
-
-
