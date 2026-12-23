@@ -70,6 +70,12 @@ struct Contracts {
     uintptr_t base{};
     bool palm{};
     const boss::Reader raw{nullptr,ReadGameMemory};
+    Layout layout{Layout::Unknown};
+    void BindImage(uintptr_t image) {
+        base=image;
+        layout=Graph<boss::Reader>{raw,base}.MotionLayout();
+        sites.motion=uint32_t(kMotion);
+    }
     bool Edges() const {
         const Graph<boss::Reader> g{raw,base};
         return kFirstCall!=kSecondCall &&
@@ -84,7 +90,7 @@ struct Contracts {
     bool DependenciesMatch() const {
         const Graph<boss::Reader> g{raw,base};
         return g.Code(kMotion-9,9,0xb9f91bf3c4d8a0ceull) && g.Code(kMotion+0x40,13,0x596bc61192602ce3ull) &&
-            g.Code(kMotion+5,19,0x6500a0185ed52646ull) && g.Relative(kMotion+0x12,2,0x0f)==kDelta &&
+            layout!=Layout::Unknown && g.MotionLayout()==layout &&
             g.Code(kMotionDestination,7,0x77e850d4b71f9c3bull) && kAddition==kDelta+8 && kWriter==kDelta+13 &&
             (!palm || Edges());
     }

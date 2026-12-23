@@ -179,8 +179,7 @@ struct Binding {
             error="Inconsistent CDAL control or traversal fields";
             return false;
         }
-        data.base=base;
-        data.sites.motion=uint32_t(kMotion);
+        data.BindImage(base);
         data.palm=true;
         data.sites.palm={uint32_t(kFirstCall),uint32_t(kSecondCall)};
         data.sites.palmReturnSites={uint32_t(kFirstCall+5),uint32_t(kSecondCall+5)};
@@ -194,7 +193,9 @@ struct Binding {
         if (cdal::address(cdal::ids::PhysicsBody::IntegratePosition_MotionBranch)!=at) {error="Changed CDAL motion address";return false;}
         group.motion=cdal::hooks::MidHook::create(cdal::ids::PhysicsBody::IntegratePosition_MotionBranch,motion,{owner,0},&error);
         bool ok=group.motion && group.first.Observe(at,motionEntry.size()) && Entry(at,motionEntry);
-        if (ok && data.Edges() && Entry(data.base+kPublisher,publishEntry)) {
+        if (ok && data.Edges() &&
+            cdal::address(cdal::ids::Unclassified::ActorVerticalSpeedUpdate)==data.base+kPublisher &&
+            Entry(data.base+kPublisher,publishEntry)) {
             group.publish=cdal::hooks::MidHook::create(cdal::ids::Unclassified::ActorVerticalSpeedUpdate,publisher,{owner,0},&error);
             ok=group.publish && group.second.Observe(data.base+kPublisher,publishEntry.size()) &&
                 Entry(data.base+kPublisher,publishEntry);

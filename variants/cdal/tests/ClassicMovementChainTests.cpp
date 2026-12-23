@@ -16,7 +16,8 @@ using namespace superjump;
 namespace {
 
 using Address = std::uintptr_t;
-constexpr Address game = 0x140000000, menu = 0x180000000, angelsBase = 0x190000000;
+// Keep the simulated menu distinct from the provider's preferred base (0x180000000).
+constexpr Address game = 0x140000000, menu = 0x170000000, angelsBase = 0x190000000;
 constexpr Address loc = game + 0x100000;
 constexpr Address step = game + 0x200000;
 constexpr Address outerLoc = game - 0x10000, outerStep = outerLoc + 0x40;
@@ -25,11 +26,12 @@ constexpr Address originalLocSlot = angelsBase + 0x1E9278, originalStepSlot = an
 constexpr Address angelLoc = angelsBase + 0x82EC0, angelStep = angelsBase + 0x2760;
 constexpr Address dlLoc = menu + 0x1349F0, dlStep = menu + 0x1347A0;
 
+bool MappedRegion(angels::Region kind, Address owner, Address at, std::size_t size);
+
 struct Fixture {
     struct Bytes { Address address; std::vector<std::uint8_t> data; };
     std::vector<Bytes> ranges;
     const std::uint8_t* providerImage{};
-    std::size_t providerImageSize{};
     menu60::Profile provider{};
     menu60::AdaptiveLayout adaptive{};
 
@@ -51,10 +53,12 @@ struct Fixture {
                 std::memcpy(out, data.data() + (at - base), count);
                 return true;
             }
-        if (!fixture.providerImage || at < angelsBase || at - angelsBase >= fixture.providerImageSize ||
-            count > fixture.providerImageSize - (at - angelsBase)) return false;
+        // Unpublished or incorrect state slots must not read as idle from
+        // the file's zero-filled data. Only instruction reads use the image.
+        const auto base = reinterpret_cast<Address>(fixture.providerImage);
+        if (!base || !MappedRegion(angels::Region::Code, base, at, count)) return false;
         __try {
-            std::memcpy(out, fixture.providerImage + (at - angelsBase), count);
+            std::memcpy(out, reinterpret_cast<const void*>(at), count);
             return true;
         } __except (EXCEPTION_EXECUTE_HANDLER) {
             return false;
@@ -93,7 +97,7 @@ struct Fixture {
         Put(angelOriginal, inner);
     }
 
-    Fixture() {
+    explicit Fixture(const std::uint8_t* image = nullptr) : providerImage(image) {
         provider.locomotionTarget = 0x84D1F8;
         provider.locomotionOriginal = 0x84D1E8;
         provider.locomotionHandler = dlLoc - menu;
@@ -110,6 +114,7 @@ struct Fixture {
         Put(game + current_game::kDelta, menu60::kStockDelta);
         Put(dlLoc, provider.locomotionBytes);
         Put(dlStep, provider.stepperBytes);
+        if (image) return;  // Never overlay synthetic handlers on a mapped provider.
         Put(angelLoc, fixture512::kLocomotion);
         Put(angelStep, fixture512::kStepper);
         constexpr Address stepCallback = angelsBase + 0x82F90;
@@ -132,9 +137,108 @@ struct Fixture {
     }
 };
 
-}  // namespace
+// SEC_IMAGE_NO_EXECUTE does not reproduce loader page protections. Check
+// the declared section permissions for every mapped code and data span.
+bool MappedRegion(angels::Region kind, Address owner, Address at, std::size_t size) {
+    if (owner == menu || kind == angels::Region::Bridge)
+        return Fixture::Region(kind, owner, at, size);
+    if (!owner || at < owner || !size) return false;
+    const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(owner);
+    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(owner + dos->e_lfanew);
+    const auto rva = at - owner;
+    const auto limit = nt->OptionalHeader.SizeOfImage;
+    if (rva >= limit || size > limit - rva) return false;
+    const auto* sections = IMAGE_FIRST_SECTION(nt);
+    constexpr auto rx = IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE;
+    constexpr auto rw = IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_WRITE;
+    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i) {
+        const auto& s = sections[i];
+        if (rva < s.VirtualAddress) continue;
+        const auto offset = rva - s.VirtualAddress;
+        if (offset < s.Misc.VirtualSize && size <= s.Misc.VirtualSize - offset)
+            return (s.Characteristics & (rx | rw)) == (kind == angels::Region::Code ? rx : rw);
+    }
+    return false;
+}
 
-namespace {
+// These RVAs describe the simulated detours and writable state only.
+// The production verifier must recover the same slots from the mapped code.
+struct AngelsLayout {
+    const char* version;
+    Address locomotion, stepper, originalLoc, originalStep;
+    Address outfit, powered, launch, rocket, deadline;
+};
+
+constexpr AngelsLayout installedLayouts[] {
+    {"5.1.9",  0x84AD0, 0x2760, 0x1EF698, 0x1EF4C0, 0x1EFD8C, 0x1EF54D, 0x1EF708, 0x1E4E06, 0x261470},
+    {"5.1.12", 0x84C50, 0x2760, 0x1F2698, 0x1F24C0, 0x1F2D8C, 0x1F254D, 0x1F2708, 0x1E7E07, 0x264470}
+};
+
+bool CheckMappedChain(const std::uint8_t* image, const boss::Profile& profile) {
+    const auto base = reinterpret_cast<Address>(image);
+    if (base == menu) return false;
+    const AngelsLayout* match = nullptr;
+    for (const auto& layout : installedLayouts) {
+        Fixture f(image);
+        f.Chain(loc, menu60::kLocomotionPrefix, outerLoc, innerLoc, dlLoc, base + layout.locomotion,
+                f.provider.locomotionTarget, f.provider.locomotionOriginal, base + layout.originalLoc);
+        f.Chain(step, menu60::kStepperPrefix, outerStep, innerStep, dlStep, base + layout.stepper,
+                f.provider.stepperTarget, f.provider.stepperOriginal, base + layout.originalStep);
+        const boss::Reader read{&f, Fixture::Read};
+        const menu60::Provider provider{menu, &f.provider};
+        const auto allows = [&](bool forBoost = true) {
+            return classic::LocomotionReady(read, profile, provider, menu60::PrivateExecutable,
+                                            base, forBoost, MappedRegion);
+        };
+        if (!allows(false)) continue;
+        if (match) return false;
+        match = &layout;
+        const auto failed = [&](const char* check) {
+            std::cerr << "Angels and Demons " << layout.version << " failed " << check << '\n';
+            return false;
+        };
+        if (allows()) return failed("missing flight state refusal");
+        angels::TraversalView view{read, loc, step, provider, base, MappedRegion};
+        std::array<std::uint8_t, 7> prefix{};
+        if (!angels::TraversalView::Read(&view, step, prefix.data(), prefix.size()) ||
+            prefix != menu60::kStepperPrefix || !read.Get(step, prefix) || prefix[0] != 0xE9)
+            return failed("read-only traversal validation");
+
+        f.Put(base + layout.outfit, std::uint8_t{1});
+        f.Put(base + layout.powered, std::uint8_t{0});
+        f.Put(base + layout.launch, std::uint64_t{0});
+        f.Put(base + layout.rocket, std::uint8_t{0});
+        f.Put(base + layout.deadline, std::uint64_t{0});
+        if (!allows()) return failed("outfit-only idle movement");
+        f.Put(base + layout.powered, std::uint8_t{1});
+        if (allows() || !allows(false)) return failed("powered flight suppression");
+        f.Put(base + layout.powered, std::uint8_t{0});
+        if (!allows()) return failed("powered flight recovery");
+        f.Put(base + layout.launch, std::uint64_t{1});
+        if (allows()) return failed("launch suppression");
+        f.Put(base + layout.launch, std::uint64_t{0});
+        if (!allows()) return failed("launch recovery");
+        f.Put(base + layout.rocket, std::uint8_t{1});
+        f.Put(base + layout.deadline, UINT64_MAX);
+        if (allows()) return failed("rocket suppression");
+        f.Put(base + layout.deadline, std::uint64_t{0});
+        if (!allows()) return failed("rocket expiry");
+        f.Put(base + layout.rocket, std::uint8_t{2});
+        if (allows()) return failed("invalid rocket flag refusal");
+
+        // A crossed original must invalidate both startup and traversal.
+        f.Put(base + layout.originalStep, innerLoc);
+        if (allows(false) || angels::TraversalView::Read(&view, step, prefix.data(), prefix.size()))
+            return failed("crossed continuation refusal");
+    }
+    if (!match) {
+        std::cerr << "No verified Angels and Demons handler and original-slot pair\n";
+        return false;
+    }
+    std::cout << "Verified mapped Angels and Demons " << match->version
+              << " layout, flight suppression and continuation refusal\n";
+    return true;
+}
 
 bool VerifyDeployedAngels(const wchar_t* fileName, const boss::Profile& profile) {
     const auto file = CreateFileW(fileName, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
@@ -146,37 +250,14 @@ bool VerifyDeployedAngels(const wchar_t* fileName, const boss::Profile& profile)
         const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(image);
         if (dos->e_magic == IMAGE_DOS_SIGNATURE && dos->e_lfanew >= 64 && dos->e_lfanew < 0x1000) {
             const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(image + dos->e_lfanew);
-            if (nt->Signature == IMAGE_NT_SIGNATURE && nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC) {
-                Fixture f;
-                std::erase_if(f.ranges, [](const auto& range) {
-                    return range.address >= angelsBase && range.address < angelsBase + 0x900000;
-                });
-                f.providerImage = image;
-                f.providerImageSize = nt->OptionalHeader.SizeOfImage;
-                // Build synthetic continuations around the installed 5.1.9
-                // handler code. The mapped provider is never loaded or written.
-                f.Chain(loc, menu60::kLocomotionPrefix, outerLoc, innerLoc, dlLoc, angelsBase + 0x84ad0,
-                        f.provider.locomotionTarget, f.provider.locomotionOriginal, angelsBase + 0x1ef698);
-                f.Chain(step, menu60::kStepperPrefix, outerStep, innerStep, dlStep, angelsBase + 0x2760,
-                        f.provider.stepperTarget, f.provider.stepperOriginal, angelsBase + 0x1ef4c0);
-                constexpr auto outfit = angelsBase + 0x1efd8c, powered = angelsBase + 0x1ef54d;
-                f.Put(outfit, std::uint8_t{1});
-                f.Put(powered, std::uint8_t{0});
-                f.Put(angelsBase + 0x1ef708, std::uint64_t{0});
-                f.Put(angelsBase + 0x1e4e06, std::uint8_t{0});
-                f.Put(angelsBase + 0x261470, std::uint64_t{0});
-                const boss::Reader read{&f, Fixture::Read};
-                const menu60::Provider provider{menu, &f.provider};
-                const auto allows = [&] {
-                    return classic::LocomotionReady(read, profile, provider, menu60::PrivateExecutable,
-                                                   angelsBase, true, Fixture::Region);
-                };
-                const bool idle = allows();
-                f.Put(powered, std::uint8_t{1});
-                const bool blocked = !allows();
-                f.Put(powered, std::uint8_t{0});
-                compatible = idle && blocked && allows();
-            }
+            const auto sectionEnd = dos->e_lfanew + sizeof(IMAGE_NT_HEADERS64) +
+                                    nt->FileHeader.NumberOfSections * sizeof(IMAGE_SECTION_HEADER);
+            if (nt->Signature == IMAGE_NT_SIGNATURE && nt->FileHeader.Machine == IMAGE_FILE_MACHINE_AMD64 &&
+                nt->FileHeader.SizeOfOptionalHeader == sizeof(IMAGE_OPTIONAL_HEADER64) &&
+                nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC &&
+                sectionEnd <= nt->OptionalHeader.SizeOfHeaders &&
+                nt->OptionalHeader.SizeOfHeaders <= nt->OptionalHeader.SizeOfImage)
+                compatible = CheckMappedChain(image, profile);
         }
         UnmapViewOfFile(image);
     }
@@ -293,7 +374,7 @@ int wmain(int argc, wchar_t** argv) {
     f.Put(menu + f.adaptive.stepperReady, std::uint8_t{0});
     check(route(), "Rejects the normal native path");
     if (argc > 1)
-        check(VerifyDeployedAngels(argv[1], profile), "Installed Angels and Demons image did not match the 5.1.9 idle movement fixture");
+        check(VerifyDeployedAngels(argv[1], profile), "Mapped Angels and Demons image failed the movement chain or flight checks");
     std::cout << "Classic movement chain, flight suppression, and native fallback: "
               << failures << " failures\n";
     return failures ? 1 : 0;

@@ -635,7 +635,7 @@ static void ModThread() {
     dir = dir.substr(0, dir.find_last_of("\\/")+1);
     g_iniPath = dir + "SuperJump_DoubleJump-cdal.ini";
     g_log.open(dir + "SuperJump_DoubleJump-cdal.log");
-    Log("Super Jump Double Jump 1.5.98.9-cdal-preview6 loaded");
+    Log("Super Jump Double Jump 1.5.98.10-cdal-preview7 loaded");
     LogFmt("CDAL worker pid=%lu",GetCurrentProcessId());
     g_workerStart=GetTickCount64();
     StartupStage("ini");

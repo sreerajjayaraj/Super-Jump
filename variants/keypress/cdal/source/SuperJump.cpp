@@ -728,7 +728,7 @@ static void ModThread() {
     dir = dir.substr(0, dir.find_last_of("\\/")+1);
     SetKeypressIniDirectory(dir);
     g_log.open(dir + "SuperJump_Keypress-cdal.log");
-    Log("Super Jump Keypress 1.5.99.9-cdal-preview6 loaded");
+    Log("Super Jump Keypress 1.5.99.10-cdal-preview7 loaded");
     LogFmt("settings path=%s standaloneKeypressINI=1 sharedINIRead=0", g_iniPath.c_str());
     LogFmt("CDAL worker pid=%lu",GetCurrentProcessId());
     g_workerStart=GetTickCount64();

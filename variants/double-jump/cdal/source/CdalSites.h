@@ -165,8 +165,7 @@ struct Binding {
             error="Inconsistent CDAL control or traversal fields";
             return false;
         }
-        data.base=base;
-        data.sites.motion=uint32_t(kMotion);
+        data.BindImage(base);
 
         Stage("native-contract");
         if (!data.Check()) {error="Native entry or call relationship mismatch";return false;}

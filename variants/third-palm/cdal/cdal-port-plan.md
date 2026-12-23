@@ -1,8 +1,8 @@
-# Super Jump Third Palm CDAL Preview 3 feature map
+# Super Jump Third Palm CDAL Preview 4 feature map
 
-2.07.01.07-cdal-preview3 · CDAL 0.9.1 · Steam 2.07.01
+2.07.03.08-cdal-preview4 · CDAL runtime 0.10.0 · SDK 0.9.1 · Steam 2.07.03
 
-Both core groups must resolve. The counts use 75 distinct public IDs. Shared IDs can occur in both groups. The [source requirements](src/CdalSites.h) and [symbol lists](features.json) correspond to the [published registry entry](https://github.com/cdal-dev/CDAL/blob/efac2df6dd21f67ff877a3165a1d122380525f94/db/mods/super-jump-third-palm-cdal.json).
+Both core groups must resolve. The counts use 75 distinct public IDs. Shared IDs can occur in both groups. The [source requirements](src/CdalSites.h) and [symbol lists](features.json) correspond to the [published registry entry](https://github.com/cdal-dev/CDAL/blob/f488533e8ac6485386403a5ba81ead80e391cd68/db/mods/super-jump-third-palm-cdal.json).
 
 | Feature | ID | Symbol | Kind |
 | --- | ---: | --- | --- |

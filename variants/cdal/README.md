@@ -1,6 +1,6 @@
 # Super Jump CDAL build guide
 
-[Steam 1.0.0.4090 results](VERIFICATION-4090.md) cover all three existing previews. The release hashes below refer to the prior verified builds.
+[Steam 2.07.03 results](VERIFICATION-4090.md) cover Double Jump 7, Keypress 7 and Third Palm 4. The [previous record](VERIFICATION.md) covers Steam 2.07.01.
 
 Build one project from its own folder or use this directory to build all three. The shared code handles host checks, player identity, movement eligibility, foreground input and public CDAL bindings. Each project owns its trigger, resource version, settings template and tests.
 
@@ -12,7 +12,7 @@ Build one project from its own folder or use this directory to build all three. 
 
 ## Dependencies
 
-Use a Visual Studio x64 developer command prompt on Windows. Install the Desktop development with C++ workload, MASM, Windows SDK, CMake 3.24 or later and Ninja. The [release record](VERIFICATION.md) pins the tested toolchain and hashes. Obtain the [official CDAL SDK](https://github.com/cdal-dev/CDAL/releases) separately. Set CDAL_SDK to its root or pass -DCDAL to CMake. The build reads include/cdal and lib/cdal.lib. It never downloads dependencies.
+Use a Visual Studio x64 developer command prompt on Windows. Install the Desktop development with C++ workload, MASM, Windows SDK, CMake 3.24 or later and Ninja. The [release record](VERIFICATION-4090.md) pins the tested toolchain and hashes. Obtain the [official CDAL SDK](https://github.com/cdal-dev/CDAL/releases) separately. Set CDAL_SDK to its root or pass -DCDAL to CMake. The build reads include/cdal and lib/cdal.lib. It never downloads dependencies.
 
 ## Build all three
 
@@ -27,9 +27,11 @@ ctest --test-dir build/cdal --output-on-failure
 
 The default test configuration runs 31 checks without a game installation, including synthetic input, movement, action and delivery cases. Tests load the separate CDAL runtime from the build folder. Supply -DSJ_RUNTIME with the full path to official cdal.dll if your SDK does not have it in lib. Omit -DBUILD_TESTING=ON for a plugin-only build. Each target produces a matching ASI, clean INI and modinfo.json in its own subfolder.
 
-From PowerShell at the repository root, run `.\variants\cdal\Verify-Builds.ps1` to compare aggregate output filenames, versions and SHA-256 hashes with the [reference releases](cdal-releases.json). Supply `-BuildDir build/full` for the full test build. Exact binary hashes depend on the [recorded inputs](VERIFICATION.md).
+From PowerShell at the repository root, run `.\variants\cdal\Verify-Builds.ps1` to compare aggregate output filenames, versions and SHA-256 hashes with the [reference releases](cdal-releases.json). Supply `-BuildDir build/full` for the full test build. Exact binary hashes depend on the [recorded inputs](VERIFICATION-4090.md).
 
 ## Full offline suite
+
+To include the optional provider check, add the CMake option -DSJ_ANGELS with the full path to your local AngelsAndDemonsMenu.asi. The reference run used 5.1.12.
 
 The 55-test suite adds checks against a local Steam executable, the corresponding CDAL database and isolated fixture catalogs. The executable is mapped as data. Tests run in their own processes without launching the game. The example paths are placeholders. Use a new fixture output directory on each run. The fixture generator needs Python and the SDK's cdal_tools module. Set GAME_VERSION to the four-part executable file version. The default CMake value remains 1.0.0.4014 for the original tests. The optional check_ids.py command requires pefile and takes a variant's features.json as its last argument.
 
@@ -55,4 +57,4 @@ Use one variant at a time across CDAL and standalone editions. Use a compatible 
 
 After a game update refresh the CDAL data and review CDAL/hooks.log under bin64. Missing IDs, an unverified movement provider or changed native behavior can keep a feature inactive. Public ID enrollment does not guarantee compatibility with every later patch.
 
-[Release verification](VERIFICATION.md) · [Notices](NOTICES.md) · [Nexus page](https://www.nexusmods.com/crimsondesert/mods/3041)
+[Release verification](VERIFICATION-4090.md) · [Notices](NOTICES.md) · [Nexus page](https://www.nexusmods.com/crimsondesert/mods/3041)

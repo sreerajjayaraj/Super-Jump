@@ -1,20 +1,20 @@
 # Super Jump for Crimson Desert
 
-Super Jump has three triggers, each available as a standalone plugin or a CDAL preview for **Steam 2.07.01** on Windows x64. Enable only one Super Jump ASI at a time. Original concept by dukusmaximus. Maintained by sreerajjay (SrJ).
+Super Jump has three triggers. The current CDAL previews target **Steam 2.07.03** on Windows x64. The standalone editions below retain their own target versions. Enable only one Super Jump ASI at a time. Original concept by dukusmaximus. Maintained by sreerajjay (SrJ).
 
 ## CDAL previews
 
-**[Steam 1.0.0.4090 checks](variants/cdal/VERIFICATION-4090.md)** found that the three previews below stop before movement activation.
+[Steam 2.07.03 verification](variants/cdal/VERIFICATION-4090.md) passed all 55 offline checks on each of two catalogs. In-game testing is pending.
 
 Install the official CDAL runtime and matching game data. Each preview has its own settings file and uses the public CDAL database.
 
 | Source | Version | Trigger |
 | --- | --- | --- |
-| [Double Jump](variants/double-jump/cdal/) | 1.5.98.9-cdal-preview6 | Start on the ground and press Jump again in the air. |
-| [Keypress](variants/keypress/cdal/) | 1.5.99.9-cdal-preview6 | Stand still and hold Shift+C, then tap Space, or hold LB+A for 1.5 seconds. |
-| [Third Palm](variants/third-palm/cdal/) | 2.07.01.07-cdal-preview3 | Kliff uses the third downward Aerial Force Palm. Damiane and Oongka use double jump. |
+| [Double Jump](variants/double-jump/cdal/) | 1.5.98.10-cdal-preview7 | Start on the ground and press Jump again in the air. |
+| [Keypress](variants/keypress/cdal/) | 1.5.99.10-cdal-preview7 | Stand still and hold Shift+C, then tap Space, or hold LB+A for 1.5 seconds. |
+| [Third Palm](variants/third-palm/cdal/) | 2.07.03.08-cdal-preview4 | Kliff uses the third downward Aerial Force Palm. Damiane and Oongka use double jump. |
 
-[CDAL build guide and tests](variants/cdal/) | [Verified hashes and gameplay coverage](variants/cdal/VERIFICATION.md)
+[CDAL build guide and tests](variants/cdal/) | [Current hashes](variants/cdal/cdal-releases.json) | [Previous gameplay coverage](variants/cdal/VERIFICATION.md)
 
 ## Standalone editions
 

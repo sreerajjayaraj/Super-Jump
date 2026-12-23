@@ -1,8 +1,8 @@
 #include <windows.h>
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,5,99,9
- PRODUCTVERSION 1,5,99,9
+ FILEVERSION 1,5,99,10
+ PRODUCTVERSION 1,5,99,10
  FILEFLAGSMASK 0x3fL
  FILEFLAGS VS_FF_PRERELEASE
  FILEOS VOS_NT_WINDOWS32
@@ -14,13 +14,13 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName", "sreerajjay (SrJ)"
-            VALUE "FileDescription", "Super Jump Keypress CDAL Preview 6 for Crimson Desert"
-            VALUE "FileVersion", "1.5.99.9-cdal-preview6"
+            VALUE "FileDescription", "Super Jump Keypress CDAL Preview 7 for Crimson Desert"
+            VALUE "FileVersion", "1.5.99.10-cdal-preview7"
             VALUE "InternalName", "SuperJump_Keypress-cdal"
             VALUE "LegalCopyright", "Copyright (C) 2026 SrJ (maintained changes)"
             VALUE "OriginalFilename", "@PLUGIN_FILENAME@"
             VALUE "ProductName", "Super Jump Keypress CDAL"
-            VALUE "ProductVersion", "1.5.99.9-cdal-preview6"
+            VALUE "ProductVersion", "1.5.99.10-cdal-preview7"
         END
     END
     BLOCK "VarFileInfo"

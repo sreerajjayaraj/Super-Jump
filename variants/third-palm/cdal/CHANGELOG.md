@@ -1,4 +1,12 @@
-# Super Jump Third Palm CDAL Preview 3
+# Super Jump Third Palm CDAL Preview 4
+
+2.07.03.08-cdal-preview4 | 23 December 2026 | Crimson Desert 2.07.03
+
+- Checks the new movement, actor identity and contact instructions as one profile.
+- Verifies the two successful action paths and the record decoder before observing the third downward Aerial Force Palm.
+- Retains the previous trigger, foreground checks and INI keys. [Offline results](../../cdal/VERIFICATION-4090.md) cover the new preview. Gameplay is pending.
+
+## Super Jump Third Palm CDAL Preview 3
 
 2.07.01.07-cdal-preview3 | 16 December 2026 | Crimson Desert 2.07.01
 

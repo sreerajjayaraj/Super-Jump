@@ -3,11 +3,31 @@
 // has no entry point invoked and no game functions or external mods run.
 #include "CdalSites.h"
 #include "SuperJumpBossNativeProfile.h"
+#if SJ_PALM
+#include "LayoutValidation.h"
+#else
+#include "MovementStartup.h"
+#endif
 #include <filesystem>
 #include <iostream>
 #include <cstdlib>
 namespace cg=superjump::current_game;
 namespace sp=superjump::port;
+// Use the same stock provider views as the worker, including the delta writer
+// and the launch-time checks that are separate from the public hook entries.
+static bool StockReady(const sp::Contracts& d) {
+    const auto profile=superjump::boss::ValidateProfile(d.raw,d.base);
+    if (!profile.valid || !cg::VerifyTraversal(d.raw,d.base)) return false;
+#if SJ_PALM
+    return d.palm && cg::VerifyPalm(d.raw,d.base) &&
+        superjump::ValidateGameLayout(d.raw,profile,{},d.sites.palm)==superjump::LayoutResult::Valid &&
+        superjump::ResolveMovementPath(d.raw,profile,{},true)==superjump::MovementPath::VerifiedEntry;
+#else
+    namespace chain=superjump::classic;
+    return !d.palm && chain::MovementStage(d.raw,profile,{},0,0)==chain::StartupStage::Ready &&
+        chain::BoostMovementReady(d.raw,profile,{},0);
+#endif
+}
 static void Unreachable(cdal_context&) { std::abort(); }
 static bool Owned(uint32_t id,uintptr_t at,const char* owner) {
     unsigned found=0;
@@ -41,8 +61,7 @@ int wmain(int argc,wchar_t** argv) {
     sp::Binding b;
     sp::Contracts d;
     sp::HookGroup hooks;
-    if(!b.Resolve(base,d,opts) || !superjump::boss::ValidateProfile(d.raw,base).valid ||
-       !cg::VerifyTraversal(d.raw,base) || (d.palm && !cg::VerifyPalm(d.raw,base))) {
+    if(!b.Resolve(base,d,opts) || !StockReady(d)) {
         std::cerr<<"resolve failed "<<b.error<<std::endl; return 6;
     }
 #if SJ_PALM
@@ -50,13 +69,13 @@ int wmain(int argc,wchar_t** argv) {
 #else
     bool ready=b.Install(hooks,d,Unreachable);
 #endif
-    if(!ready || !hooks.StillOwned() || !d.Check()) {
+    if(!ready || !hooks.StillOwned() || !d.Check() || !StockReady(d)) {
         std::cerr<<"install failed "<<b.error<<" "<<cdal::last_error()<<std::endl; return 7;
     }
     if(!Owned(cdal::ids::PhysicsBody::IntegratePosition_MotionBranch,base+cg::kMotion,b.owner) ||
        (d.palm && !Owned(cdal::ids::Unclassified::ActorVerticalSpeedUpdate,base+cg::kPublisher,b.owner)) ||
        cdal_hook_count()!=(d.palm?2u:1u)) return 8;
-    std::cout<<b.owner<<" CDAL hooks by ID verified="<<cdal_hook_count()<<" build="<<cdal::build()<<std::endl;
+    std::cout<<b.owner<<" CDAL hooks by ID verified="<<cdal_hook_count()<<" stockBeforeAndAfter=1 build="<<cdal::build()<<std::endl;
     hooks.Reset();
     if(cdal_hook_count()!=0) return 9;
     // CDAL owns its residual pass-through hooks until this test exits.

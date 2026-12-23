@@ -14,7 +14,7 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName", "sreerajjay (SrJ)"
-            VALUE "FileDescription", "Super Jump Third Palm CDAL Preview 3 for Crimson Desert"
+            VALUE "FileDescription", "Super Jump Third Palm CDAL Preview 4 for Crimson Desert"
             VALUE "FileVersion", SUPERJUMP_VERSION_TEXT
             VALUE "InternalName", "SuperJump_ThirdPalm-cdal"
             VALUE "LegalCopyright", "Copyright (C) 2026 SrJ (Third Palm changes)"

@@ -1,4 +1,4 @@
 #pragma once
 
-#define SUPERJUMP_VERSION_TEXT "2.07.01.07-cdal-preview3"
-#define SUPERJUMP_VERSION_NUMBER 2,7,1,7
+#define SUPERJUMP_VERSION_TEXT "2.07.03.08-cdal-preview4"
+#define SUPERJUMP_VERSION_NUMBER 2,7,3,8

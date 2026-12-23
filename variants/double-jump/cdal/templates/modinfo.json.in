@@ -1,6 +1,6 @@
 {
-  "title": "Super Jump Double Jump CDAL Preview 6",
+  "title": "Super Jump Double Jump CDAL Preview 7",
   "author": "sreerajjay (SrJ)",
-  "version": "1.5.98.9-cdal-preview6",
-  "description": "Press Jump twice to boost while airborne. Start on the ground and press again within 0.9 seconds. Requires an ASI loader and CDAL with matching data for Crimson Desert 2.07.01. Enable only one Super Jump edition."
+  "version": "1.5.98.10-cdal-preview7",
+  "description": "Press Jump twice to boost while airborne. Start on the ground and press again within 0.9 seconds. Requires an ASI loader and CDAL with matching data for Crimson Desert 2.07.01 or 2.07.03 on Steam. Enable only one Super Jump edition."
 }
