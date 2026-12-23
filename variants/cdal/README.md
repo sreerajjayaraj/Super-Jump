@@ -1,5 +1,7 @@
 # Super Jump CDAL build guide
 
+[Steam 1.0.0.4090 results](VERIFICATION-4090.md) cover all three existing previews. The release hashes below refer to the prior verified builds.
+
 Build one project from its own folder or use this directory to build all three. The shared code handles host checks, player identity, movement eligibility, foreground input and public CDAL bindings. Each project owns its trigger, resource version, settings template and tests.
 
 | Project | CMake target | Distinct CDAL IDs |
@@ -29,14 +31,17 @@ From PowerShell at the repository root, run `.\variants\cdal\Verify-Builds.ps1` 
 
 ## Full offline suite
 
-The 55-test suite adds checks against a local Steam 2.07.01 executable, the corresponding CDAL database and isolated fixture catalogs. The executable is mapped as data. Tests run in their own processes without launching the game. The example paths are placeholders. Use a new fixture output directory on each run. The fixture generator needs Python and the SDK's cdal_tools module.
+The 55-test suite adds checks against a local Steam executable, the corresponding CDAL database and isolated fixture catalogs. The executable is mapped as data. Tests run in their own processes without launching the game. The example paths are placeholders. Use a new fixture output directory on each run. The fixture generator needs Python and the SDK's cdal_tools module. Set GAME_VERSION to the four-part executable file version. The default CMake value remains 1.0.0.4014 for the original tests. The optional check_ids.py command requires pefile and takes a variant's features.json as its last argument.
 
 ```bat
 set "PYTHONPATH=%CDAL_SDK%\python"
 set "GAME_BIN=C:\Games\Crimson Desert\bin64"
 set "GAME_DATA=%GAME_BIN%\CDAL"
-python -B variants\cdal\tests\make_fixtures.py "%GAME_DATA%\cdal-1.0.0.4014.cdal" build\fixtures
+set "GAME_VERSION=1.0.0.4090"
+python -B variants\cdal\tests\check_ids.py "%GAME_BIN%\CrimsonDesert.exe" "%GAME_DATA%\cdal-%GAME_VERSION%.cdal" variants\double-jump\cdal\features.json
+python -B variants\cdal\tests\make_fixtures.py "%GAME_DATA%\cdal-%GAME_VERSION%.cdal" build\fixtures
 cmake -S variants/cdal -B build/full -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON ^
+  "-DSJ_GAME_VERSION=%GAME_VERSION%" "-DSJ_RUNTIME=%GAME_BIN%\cdal.dll" ^
   "-DSJ_GAME=%GAME_BIN%\CrimsonDesert.exe" "-DSJ_DATA=%GAME_DATA%" "-DSJ_FIXTURES=%CD%\build\fixtures"
 cmake --build build/full
 ctest --test-dir build/full --output-on-failure

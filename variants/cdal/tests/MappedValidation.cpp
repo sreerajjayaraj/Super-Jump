@@ -30,6 +30,18 @@ int wmain(int argc,wchar_t** argv) {
         if (expect==L"bad-field" && inert && binding.error.starts_with("Inconsistent CDAL")) return 0;
         if (expect==L"bad-kind" && inert && binding.error.starts_with("Public CDAL kind mismatch:")) return 0;
         if (expect==L"wrong-site" && inert && binding.error.starts_with("Native entry or call")) return 0;
+        // Emit independent diagnostics only for complete, unmodified catalogs.
+        // Never turn a failed binding into a passing test or install a hook here.
+        if (expect==L"ready" && data.base==base && binding.error.starts_with("Native entry or call")) {
+            const cg::Graph<superjump::boss::Reader> graph{data.raw,base};
+            std::cerr<<"inert="<<inert
+                     <<" motionWindow="<<graph.Code(cg::kMotion+5,19,0x6500a0185ed52646ull)
+                     <<" motionOwner="<<superjump::port::SameFunction(base,cg::kLocomotion,cg::kMotionDestination,cg::kWriter+4)
+                     <<" actor="<<cg::VerifyBoss(data.raw,base)
+                     <<" traversal="<<cg::VerifyTraversal(data.raw,base);
+            if (data.palm) std::cerr<<" palmEdges="<<data.Edges()<<" palm="<<cg::VerifyPalm(data.raw,base);
+            std::cerr<<std::endl;
+        }
         return 6;
     }
     if(expect!=L"ready" || !binding.movement.is_on() || !binding.trigger.is_on()) return 12;

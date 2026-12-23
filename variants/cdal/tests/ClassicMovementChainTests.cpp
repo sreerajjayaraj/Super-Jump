@@ -293,7 +293,7 @@ int wmain(int argc, wchar_t** argv) {
     f.Put(menu + f.adaptive.stepperReady, std::uint8_t{0});
     check(route(), "Rejects the normal native path");
     if (argc > 1)
-        check(VerifyDeployedAngels(argv[1], profile), "Rejects the installed Angels and Demons 5.1.9 idle movement chain");
+        check(VerifyDeployedAngels(argv[1], profile), "Installed Angels and Demons image did not match the 5.1.9 idle movement fixture");
     std::cout << "Classic movement chain, flight suppression, and native fallback: "
               << failures << " failures\n";
     return failures ? 1 : 0;

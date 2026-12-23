@@ -4,6 +4,8 @@ Super Jump has three triggers, each available as a standalone plugin or a CDAL p
 
 ## CDAL previews
 
+**[Steam 1.0.0.4090 checks](variants/cdal/VERIFICATION-4090.md)** found that the three previews below stop before movement activation.
+
 Install the official CDAL runtime and matching game data. Each preview has its own settings file and uses the public CDAL database.
 
 | Source | Version | Trigger |
